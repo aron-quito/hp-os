@@ -41,11 +41,15 @@ def main() -> int:
     app = Gtk.Application(application_id="org.hpos.Welcome")
 
     def on_activate(gtk_app: Gtk.Application) -> None:
+        gtk_settings = Gtk.Settings.get_default()
+        if gtk_settings is not None:
+            gtk_settings.set_property("gtk-application-prefer-dark-theme", theme == "dark")
+
         if css_file.is_file():
             provider = Gtk.CssProvider()
             provider.load_from_path(str(css_file))
             Gtk.StyleContext.add_provider_for_display(
-                Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+                Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER
             )
 
         win = Gtk.ApplicationWindow(application=gtk_app, title="Bienvenido a hpOS")
@@ -80,9 +84,11 @@ def main() -> int:
         hw_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         hw_card.add_css_class("hpos-card")
         hw_card.append(Gtk.Label(label="Hardware detectado", xalign=0))
+        bat_pct = f"{bat['capacity_pct']}%" if bat.get("capacity_pct") is not None else "--%"
+        bat_pwr = f"{bat['power_watts']:.1f} W" if bat.get("power_watts") else ("En corriente" if bat.get("on_ac") else "-- W")
         hw_card.append(
             Gtk.Label(
-                label=f"Batería: {bat['capacity_pct']}%  ·  {bat['status']}  ·  {bat['power_watts']} W  ·  Modo: {st['profile']['label_es']}",
+                label=f"Batería: {bat_pct}  ·  {bat['status']}  ·  {bat_pwr}  ·  Modo: {st['profile']['label_es']}",
                 xalign=0,
             )
         )

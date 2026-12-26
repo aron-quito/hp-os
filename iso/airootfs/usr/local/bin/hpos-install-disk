@@ -18,6 +18,7 @@ NEW_USER=""
 NEW_PASS=""
 HOSTNAME="hpOS"
 KEYMAP="es"
+TIMEZONE="UTC"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -30,6 +31,7 @@ while [[ $# -gt 0 ]]; do
     --password) NEW_PASS="${2:-}"; shift 2 ;;
     --hostname) HOSTNAME="${2:-hpOS}"; shift 2 ;;
     --keymap) KEYMAP="${2:-es}"; shift 2 ;;
+    --timezone) TIMEZONE="${2:-UTC}"; shift 2 ;;
     *) echo "Opción desconocida: $1" >&2; exit 1 ;;
   esac
 done
@@ -120,7 +122,12 @@ RESUME_OFFSET="$(btrfs inspect-internal map-swapfile -r /mnt/swap/swapfile)"
 CMDLINE="$(tr -d '\n' < /opt/hpos/system/kernel/cmdline-hp-15-dw1xxx.conf)"
 
 arch-chroot /mnt /bin/bash -euo pipefail -c "
-  ln -sf /usr/share/zoneinfo/UTC /etc/localtime
+  TZ_PATH='/usr/share/zoneinfo/${TIMEZONE}'
+  if [[ -f \"\${TZ_PATH}\" ]]; then
+    ln -sf \"\${TZ_PATH}\" /etc/localtime
+  else
+    ln -sf /usr/share/zoneinfo/UTC /etc/localtime
+  fi
   hwclock --systohc
   echo 'es_ES.UTF-8 UTF-8' >> /etc/locale.gen
   echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen

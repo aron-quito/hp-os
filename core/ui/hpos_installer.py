@@ -99,6 +99,19 @@ def list_storage_devices() -> tuple[list[DiskInfo], list[PartitionInfo]]:
         return [], []
 
 
+COMMON_TIMEZONES = [
+    "America/Guayaquil",
+    "America/Bogota",
+    "America/Lima",
+    "America/Mexico_City",
+    "America/Argentina/Buenos_Aires",
+    "America/Santiago",
+    "America/New_York",
+    "Europe/Madrid",
+    "UTC",
+]
+
+
 def build_install_command(
     mode: str,
     disk: str,
@@ -108,6 +121,7 @@ def build_install_command(
     password: str,
     hostname: str,
     keymap: str,
+    timezone: str = "UTC",
 ) -> list[str]:
     cmd = [
         "sudo",
@@ -125,6 +139,8 @@ def build_install_command(
         hostname,
         "--keymap",
         keymap,
+        "--timezone",
+        timezone,
     ]
     if mode == "dualboot":
         cmd.extend(["--efi-part", efi_part, "--root-part", root_part])
@@ -146,11 +162,15 @@ def main() -> int:
     app = Gtk.Application(application_id="org.hpos.Installer")
 
     def on_activate(gtk_app: Gtk.Application) -> None:
+        gtk_settings = Gtk.Settings.get_default()
+        if gtk_settings is not None:
+            gtk_settings.set_property("gtk-application-prefer-dark-theme", theme == "dark")
+
         if css_file.is_file():
             provider = Gtk.CssProvider()
             provider.load_from_path(str(css_file))
             Gtk.StyleContext.add_provider_for_display(
-                Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+                Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER
             )
 
         win = Gtk.ApplicationWindow(application=gtk_app, title="Instalar hpOS en disco")
@@ -199,6 +219,7 @@ def main() -> int:
         ent_host = Gtk.Entry()
         ent_host.set_text("hpOS")
         dd_keymap = Gtk.DropDown.new_from_strings(["es", "us"])
+        dd_tz = Gtk.DropDown.new_from_strings(COMMON_TIMEZONES)
 
         rows = [
             ("Disco destino:", dd_disk),
@@ -208,6 +229,7 @@ def main() -> int:
             ("Contraseña:", ent_pass),
             ("Hostname:", ent_host),
             ("Teclado:", dd_keymap),
+            ("Zona horaria:", dd_tz),
         ]
         for idx, (lbl, widget) in enumerate(rows):
             form.attach(Gtk.Label(label=lbl, xalign=0), 0, idx, 1, 1)
@@ -249,6 +271,7 @@ def main() -> int:
             password = ent_pass.get_text()
             hostname = ent_host.get_text().strip() or "hpOS"
             keymap = "es" if dd_keymap.get_selected() == 0 else "us"
+            timezone = COMMON_TIMEZONES[dd_tz.get_selected()]
             if not chk_confirm.get_active():
                 lbl_msg.set_text("Marca la casilla de confirmación primero.")
                 return
@@ -268,7 +291,7 @@ def main() -> int:
                 lbl_msg.set_text("Dual Boot requiere seleccionar una partición EFI y una partición raíz libre.")
                 return
 
-            cmd = build_install_command(mode, disk_path, efi_path, root_path, username, password, hostname, keymap)
+            cmd = build_install_command(mode, disk_path, efi_path, root_path, username, password, hostname, keymap, timezone)
             btn_install.set_sensitive(False)
             lbl_msg.set_text("Instalando hpOS...")
             progress.pulse()

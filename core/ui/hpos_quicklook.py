@@ -45,11 +45,15 @@ def main(argv: list[str] | None = None) -> int:
     app = Gtk.Application(application_id="org.hpos.QuickLook")
 
     def on_activate(gtk_app: Gtk.Application) -> None:
+        gtk_settings = Gtk.Settings.get_default()
+        if gtk_settings is not None:
+            gtk_settings.set_property("gtk-application-prefer-dark-theme", theme == "dark")
+
         if css_file.is_file():
             provider = Gtk.CssProvider()
             provider.load_from_path(str(css_file))
             Gtk.StyleContext.add_provider_for_display(
-                Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+                Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER
             )
 
         win = Gtk.ApplicationWindow(application=gtk_app, title=f"Vista Rápida — {target.name}")

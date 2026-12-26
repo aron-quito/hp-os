@@ -3,7 +3,8 @@
 Documento de referencia y traspaso (*handoff*) con todo el contexto técnico, decisiones de arquitectura, perfil real de hardware, historial de depuración (`v1.0` → `v1.2`), estado actual y guía para continuar el desarrollo desde una **MacBook Air** junto a la **HP Laptop 15-dw1xxx**.
 
 - **Repositorio GitHub:** https://github.com/aron-quito/hp-os (`main`)
-- **Último commit de código/ISO:** `1312e10` (**hpOS v1.2**)
+- **Versión de código actual:** **hpOS v1.3** (especificación formal en [`docs/REQUIREMENTS.md`](REQUIREMENTS.md))
+- **Último commit ISO verificado:** `1312e10` (**hpOS v1.2**)
 - **Última actualización de este documento:** 2026-12-26
 
 ---
@@ -112,6 +113,27 @@ El usuario busca que hpOS dure como una MacBook Air. Evaluación técnica realis
 - **USB grabado y verificado (`Disk 1 — Kingston DataTraveler 3.0`, 57.73 GB, GPT):** `OK` — `2,278,815,744` bytes escritos (`D:` 1,931.19 MB + EFI 242 MB).
   - *(Nota Windows: el script grabador `out/flash-hpos-usb.ps1` falló primero en PowerShell 5.1 por un em-dash `—` interpretado como Windows-1252, y luego se pausó por QuickEdit `Seleccionar` en la consola; corregido a ASCII y completado tras pulsar `Esc`/`Enter`).*
 
+### v1.3 — Ingeniería de requisitos, conectividad real, OSD y pulido UX macOS
+- **Especificación formal:** creado [`docs/REQUIREMENTS.md`](REQUIREMENTS.md) con requisitos funcionales (`FR-01`–`FR-10`), no funcionales (`NFR-01`–`NFR-06`) y matriz de completitud.
+- **Corrección de bugs reales de las 4 capturas v1.2:**
+  - Eliminados `misc.vfr` y `["tap-to-click"]` (ahora `tap_to_click`) en `hyprland.lua`, `hpos_input.lua` y `render_trackpad_conf()`.
+  - Corregido `desktop/foot/foot.ini` (`[colors]` → `[colors-dark]`).
+  - Waybar compactada para `1366×768` sin recortes a la derecha.
+  - Reescritos `hpos-dark.css` y `hpos-light.css` + `gtk-application-prefer-dark-theme` y `STYLE_PROVIDER_PRIORITY_USER` (eliminados fondo blanco de Spotlight y texto oscuro en sidebar de Ajustes).
+  - Deduplicado `Ajustes de hpOS` en Spotlight y eliminados literales `None W` / `None h`.
+- **Nuevos subsistemas desacoplados y testeables:**
+  - `core/hpos_common/connectivity.py`: Wi-Fi (`nmcli`), Bluetooth (`bluetoothctl`), Night Shift (`gammastep`) y No Molestar (`makoctl`).
+  - `core/hpos_common/theme.py`: cambio de tema Oscuro/Claro en vivo (`state.json`, `gtk-3.0`/`gtk-4.0`, `gsettings`, recarga de shell).
+  - `core/tools/hpos_osd.py`: OSD ligero (sin demonio) vía `notify-send`/`mako` para volumen y brillo.
+- **Apps y ergonomía actualizadas:**
+  - `hpos-control-center`: cuadrícula `2×2` de toggles rápidos, sliders reales con `%` en vivo, perfil reactivo y cambio real de tema.
+  - `hpos-settings`: gestión gráfica asíncrona de Wi-Fi (con entrada de contraseña en línea) y Bluetooth, sliders de sensibilidad/scroll en Trackpad `ELAN0709`, Night Shift, tema en vivo y telemetría refrescable.
+  - `hpos-dock`: zona exclusiva (`auto_exclusive_zone_enable`), punto indicador de app en ejecución y *focus-or-launch*.
+  - `hyprland.lua`: atajos `Super+W`, `Super+Tab`/`Shift+Tab`, `Super+H`/`Shift+H` y teclas físicas enlazadas a `hpos-osd`. Eliminados los `.conf` obsoletos de Hyprland (`hyprland.conf`, `hpos-input.conf`, `hpos-animations.conf`, `hpos-rules.conf`).
+  - `hpos-installer` + `hpos-install-disk`: soporte `--timezone` y selector de zona horaria.
+  - Paquetes `core`/`extra` añadidos: `gammastep`, `powertop`, `openssh`, `imv`, `zathura`, `zathura-pdf-mupdf`.
+- **Suite de pruebas:** añadido `tests/test_hpos_v13.py` cubriendo conectividad, temas, OSD, dock, formateadores, zona horaria y regresiones.
+
 ---
 
 ## 5. Estado actual y flujo recomendado desde MacBook Air
@@ -141,15 +163,9 @@ python3 -m unittest discover -s tests -v
 
 ---
 
-## 6. Hoja de ruta sugerida (v1.3 / v2.0)
+## 6. Hoja de ruta sugerida (próximo paso)
 
-1. **Validar v1.2 en vivo** (interfaz, gestos `ELAN0709`, audio, Wi-Fi `RTL8821CE`, `hpos-doctor` 100 % verde con `LIBVA_DRIVER_NAME=iHD`).
-2. **Eliminar archivos obsoletos** (`desktop/hypr/hyprland.conf`, `hpos-input.conf`, `hpos-animations.conf`, `hpos-rules.conf`) una vez confirmado que `hyprland.lua` funciona perfecto.
-3. **Añadir paquetes clave a la ISO:** `powertop`, `gparted`, `openssh` (para depuración y ajuste remoto desde la MacBook Air), `gammastep` (Night Shift real).
-4. **Completar UX nativa:**
-   - Selector visual de redes **Wi-Fi** y emparejamiento **Bluetooth** (con soporte cómodo para los auriculares del usuario).
-   - Indicadores de apps abiertas y toggle de auto-ocultado en `hpos-dock`.
-   - Sliders reactivos de brillo/volumen en `hpos-control-center` (leer valores reales al abrir).
-   - Selector de zona horaria en `hpos-installer` / `hpos-install-disk` (ej. `-05:00` en vez de `UTC` fijo).
-5. **Dual Boot (40–45 GB en NVMe)** + snapshots Btrfs automáticos (`snapper` + hook `pacman`).
-6. **Calibración real de vatios sobre el hardware:** analizar `doctor.json` + `powertop.csv` para cazar bloqueadores de **PC8/PC10** y ajustar `PL1/PL2` reales (objetivo 5–7 W en Eco, 2.8–3.6 W en reposo).
+1. **Hacer commit + push de v1.3 y compilar ISO en GitHub Actions** (`luac -p`, tests y `mkarchiso`).
+2. **Validar v1.3 en vivo** en la HP 15-dw1xxx (sin banner rojo, sin error `foot`, Waybar completa, Spotlight oscuro, Ajustes con Wi-Fi/BT reales, Control Center 2×2, Dock con puntos activos y `hpos-osd`).
+3. **Dual Boot (40–45 GB en NVMe)** + snapshots Btrfs automáticos (`snapper` + hook `pacman`).
+4. **Calibración real de vatios sobre el hardware:** conectar por **SSH** desde la MacBook Air, analizar `doctor.json` + `powertop.csv` para cazar bloqueadores de **PC8/PC10** y ajustar `PL1/PL2` reales (objetivo 5–7 W en Eco, 2.8–3.6 W en reposo).

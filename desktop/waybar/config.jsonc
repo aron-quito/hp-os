@@ -2,7 +2,7 @@
   "layer": "top",
   "position": "top",
   "height": 28,
-  "spacing": 4,
+  "spacing": 2,
   "margin-top": 0,
   "margin-left": 0,
   "margin-right": 0,
@@ -34,14 +34,14 @@
     }
   },
   "hyprland/window": {
-    "max-length": 28,
+    "max-length": 20,
     "separate-outputs": true,
     "rewrite": {
       "": "Escritorio"
     }
   },
   "clock": {
-    "format": "{:%a %d %b   %H:%M}",
+    "format": "{:%a %d %b  %H:%M}",
     "tooltip-format": "{:%A, %d de %B de %Y}"
   },
   "custom/power": {
@@ -52,7 +52,7 @@
   },
   "network": {
     "format-wifi": "Wi-Fi {signalStrength}%",
-    "format-ethernet": "Red LAN",
+    "format-ethernet": "LAN",
     "format-disconnected": "Sin red",
     "tooltip-format-wifi": "{essid} ({signalStrength}%)",
     "on-click": "/usr/local/bin/hpos-settings --page network"
@@ -70,7 +70,7 @@
     "on-click": "/usr/local/bin/hpos-spotlight --toggle"
   },
   "custom/control": {
-    "format": "Control",
+    "format": "Panel",
     "tooltip": "Centro de Control",
     "on-click": "/usr/local/bin/hpos-control-center"
   }

@@ -11,6 +11,7 @@ efibootmgr
 zram-generator
 tlp
 thermald
+powertop
 ethtool
 upower
 acpi
@@ -27,6 +28,7 @@ networkmanager
 bluez
 bluez-utils
 iwd
+openssh
 
 # PipeWire low-power audio
 pipewire
@@ -75,12 +77,16 @@ libnotify
 # Utilities & tuned default apps
 brightnessctl
 playerctl
+gammastep
 grim
 slurp
 wl-clipboard
 fd
 firefox
 mpv
+imv
+zathura
+zathura-pdf-mupdf
 jq
 
 # Crisp macOS-inspired fonts

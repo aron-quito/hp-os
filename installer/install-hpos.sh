@@ -30,7 +30,7 @@ if [[ "${EUID}" -ne 0 ]]; then
   exit 1
 fi
 
-echo "=== Instalando hpOS v1.1 para HP Laptop 15-dw1xxx ==="
+echo "=== Instalando hpOS v1.3 para HP Laptop 15-dw1xxx ==="
 
 # 1. Install official Arch packages
 if [[ "${SKIP_PACKAGES}" -eq 0 ]]; then
@@ -126,6 +126,7 @@ write_wrapper hpos-appnapd        daemons/hpos_appnapd.py     0
 write_wrapper hpos-opt            optimizer/hpos_opt.py       0
 write_wrapper hpos-doctor         tools/hpos_doctor.py        0
 write_wrapper hpos-wallpaper      tools/hpos_wallpaper.py     0
+write_wrapper hpos-osd            tools/hpos_osd.py           0
 write_wrapper hpos-spotlight      ui/hpos_spotlight.py        1
 write_wrapper hpos-control-center ui/hpos_control_center.py   1
 write_wrapper hpos-dock           ui/hpos_dock.py             1
@@ -195,6 +196,6 @@ fi
 echo "[7/7] Ejecutando auditoría inicial..."
 /usr/local/bin/hpos-doctor || true
 echo ""
-echo "✓ hpOS v1.1 instalado correctamente. Recuerda añadir los parámetros de:"
+echo "✓ hpOS v1.3 instalado correctamente. Recuerda añadir los parámetros de:"
 echo "  /etc/hpos/cmdline-hp-15-dw1xxx.conf"
 echo "  en tu gestor de arranque UEFI (systemd-boot/GRUB) y reiniciar."

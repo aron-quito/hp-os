@@ -1,28 +1,54 @@
-/* hpOS v1.1 — macOS-inspired Minimalist Dark Glass Theme (tuned for 1366x768) */
+/* hpOS v1.3 — macOS-inspired Minimalist Dark Glass Theme (high-contrast GTK4, 1366x768) */
 
-window {
-  background-color: rgba(24, 26, 34, 0.90);
-  color: #f5f5f7;
+* {
   font-family: "Inter", "Noto Sans", sans-serif;
+}
+
+window,
+window.background {
+  background-color: rgba(22, 24, 32, 0.94);
+  color: #f5f5f7;
   font-size: 13px;
 }
 
+label {
+  color: #f5f5f7;
+}
+
+scrolledwindow,
+viewport,
+scrolledwindow > viewport,
+list,
+listbox {
+  background-color: transparent;
+  background-image: none;
+  color: #f5f5f7;
+}
+
+separator {
+  background-color: rgba(255, 255, 255, 0.10);
+  min-height: 1px;
+  min-width: 1px;
+}
+
+/* ---- Dock ---- */
 window.hpos-dock-window {
   background-color: transparent;
 }
 
 .hpos-dock-pill {
-  background-color: rgba(26, 28, 38, 0.80);
-  border: 1px solid rgba(255, 255, 255, 0.20);
-  border-radius: 20px;
-  padding: 6px 12px;
+  background-color: rgba(24, 26, 36, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 18px;
+  padding: 5px 10px;
 }
 
 button.hpos-dock-item {
   background-color: transparent;
+  background-image: none;
   border: none;
   border-radius: 12px;
-  padding: 5px 8px;
+  padding: 4px 8px;
   box-shadow: none;
 }
 
@@ -36,8 +62,52 @@ button.hpos-dock-item:hover {
   color: rgba(245, 245, 247, 0.92);
 }
 
+.hpos-dock-dot {
+  min-width: 4px;
+  min-height: 4px;
+  border-radius: 999px;
+  background-color: transparent;
+  margin-top: 1px;
+}
+
+.hpos-dock-dot-active {
+  background-color: #64d2ff;
+}
+
+/* ---- Control Center Quick Tiles ---- */
+button.hpos-tile {
+  background-color: rgba(255, 255, 255, 0.08);
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 9px 11px;
+  color: #f5f5f7;
+  box-shadow: none;
+}
+
+button.hpos-tile:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+button.hpos-tile-active {
+  background-color: rgba(10, 132, 255, 0.88);
+  border-color: rgba(100, 210, 255, 0.45);
+  color: #ffffff;
+}
+
+button.hpos-tile-active:hover {
+  background-color: rgba(38, 147, 255, 0.94);
+}
+
+button.hpos-tile-active label,
+button.hpos-tile-active label.hpos-subtitle {
+  color: #ffffff;
+}
+
+/* ---- Top-Left Menu ---- */
 button.hpos-menu-item {
   background-color: transparent;
+  background-image: none;
   border: none;
   border-radius: 7px;
   padding: 6px 10px;
@@ -45,42 +115,48 @@ button.hpos-menu-item {
   box-shadow: none;
 }
 
+button.hpos-menu-item label {
+  color: inherit;
+}
+
 button.hpos-menu-item:hover {
   background-color: #0a84ff;
   color: #ffffff;
 }
 
+/* ---- Shared Surfaces & Cards ---- */
 .hpos-hero {
   background-color: rgba(10, 132, 255, 0.16);
-  border: 1px solid rgba(100, 210, 255, 0.26);
+  border: 1px solid rgba(100, 210, 255, 0.24);
   border-radius: 14px;
   padding: 14px 16px;
 }
 
+window.hpos-surface,
 .hpos-surface {
-  background-color: rgba(28, 30, 40, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: rgba(24, 26, 36, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 14px;
-  padding: 10px;
+  color: #f5f5f7;
 }
 
 .hpos-card {
-  background-color: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  background-color: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 12px;
-  padding: 12px;
+  padding: 14px;
   margin-bottom: 6px;
 }
 
 .hpos-title {
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
   color: #f5f5f7;
 }
 
 .hpos-subtitle {
   font-size: 12px;
-  color: #b0b3be;
+  color: #a8abb8;
 }
 
 .hpos-badge-ok {
@@ -95,58 +171,210 @@ button.hpos-menu-item:hover {
   font-size: 11px;
 }
 
-.hpos-pill {
-  background-color: rgba(255, 255, 255, 0.11);
+/* ---- Buttons & Controls ---- */
+button {
+  background-color: rgba(255, 255, 255, 0.09);
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 5px 12px;
+  color: #f5f5f7;
+  box-shadow: none;
+}
+
+button label {
+  color: inherit;
+}
+
+button:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+button.hpos-pill {
+  background-color: rgba(255, 255, 255, 0.10);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 999px;
   padding: 6px 14px;
   color: #f5f5f7;
 }
 
-.hpos-pill:checked,
-.hpos-pill.suggested-action {
+button.hpos-pill:hover {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
+button.hpos-pill:checked,
+button.hpos-pill.suggested-action,
+button.suggested-action {
   background-color: #0a84ff;
   border-color: #0a84ff;
   color: #ffffff;
 }
 
+button.hpos-pill.suggested-action:hover,
+button.suggested-action:hover {
+  background-color: #2693ff;
+}
+
+checkbutton {
+  color: #f5f5f7;
+}
+
+checkbutton label {
+  color: #f5f5f7;
+}
+
+entry {
+  background-color: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  color: #f5f5f7;
+  caret-color: #0a84ff;
+  padding: 6px 10px;
+}
+
+textview,
+textview text {
+  background-color: rgba(16, 18, 24, 0.85);
+  color: #f5f5f7;
+}
+
+notebook > header {
+  background-color: transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+notebook > header tab {
+  color: #a8abb8;
+  padding: 6px 12px;
+}
+
+notebook > header tab:checked {
+  color: #ffffff;
+  border-bottom: 2px solid #0a84ff;
+}
+
+/* ---- Spotlight (no white background!) ---- */
 entry.hpos-spotlight-entry {
   background-color: transparent;
+  background-image: none;
   border: none;
   box-shadow: none;
-  font-size: 19px;
+  font-size: 18px;
   color: #f5f5f7;
+  caret-color: #0a84ff;
   padding: 8px 6px;
+}
+
+entry.hpos-spotlight-entry placeholder {
+  color: #8e92a0;
+}
+
+scrolledwindow.hpos-spotlight-scroll,
+scrolledwindow.hpos-spotlight-scroll viewport {
+  background-color: transparent;
+  background-image: none;
 }
 
 listbox.hpos-spotlight-list {
   background-color: transparent;
+  background-image: none;
 }
 
 listbox.hpos-spotlight-list row {
-  border-radius: 8px;
-  padding: 6px 10px;
+  background-color: transparent;
+  background-image: none;
+  color: #f5f5f7;
+  border-radius: 9px;
+  padding: 7px 10px;
   margin: 2px 0;
 }
 
+listbox.hpos-spotlight-list row label {
+  color: #f5f5f7;
+}
+
+listbox.hpos-spotlight-list row label.hpos-subtitle {
+  color: #a8abb8;
+}
+
+listbox.hpos-spotlight-list row label.hpos-badge-ok {
+  color: #30d158;
+}
+
+listbox.hpos-spotlight-list row:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
 listbox.hpos-spotlight-list row:selected {
-  background-color: rgba(10, 132, 255, 0.85);
+  background-color: rgba(10, 132, 255, 0.90);
   color: #ffffff;
 }
 
+listbox.hpos-spotlight-list row:selected label,
+listbox.hpos-spotlight-list row:selected label.hpos-subtitle,
+listbox.hpos-spotlight-list row:selected label.hpos-badge-ok {
+  color: #ffffff;
+}
+
+/* ---- Settings Sidebar (fix dark text on dark bg!) ---- */
+listbox.hpos-sidebar,
 .hpos-sidebar {
-  background-color: rgba(18, 20, 26, 0.78);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: rgba(14, 16, 22, 0.90);
+  background-image: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.10);
   padding: 10px 8px;
+  color: #f5f5f7;
 }
 
+listbox.hpos-sidebar row,
 .hpos-sidebar row {
+  background-color: transparent;
+  background-image: none;
+  color: #e5e7eb;
   border-radius: 8px;
-  padding: 7px 10px;
-  margin: 1px 0;
+  padding: 8px 10px;
+  margin: 2px 0;
 }
 
+listbox.hpos-sidebar row label,
+.hpos-sidebar row label {
+  color: #e5e7eb;
+  font-weight: 500;
+}
+
+listbox.hpos-sidebar row:hover,
+.hpos-sidebar row:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+listbox.hpos-sidebar row:selected,
 .hpos-sidebar row:selected {
   background-color: #0a84ff;
   color: #ffffff;
+}
+
+listbox.hpos-sidebar row:selected label,
+.hpos-sidebar row:selected label {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* ---- Sliders ---- */
+scale trough {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  min-height: 6px;
+}
+
+scale highlight {
+  background-color: #0a84ff;
+  border-radius: 999px;
+}
+
+scale slider {
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.20);
+  border-radius: 999px;
+  min-width: 16px;
+  min-height: 16px;
 }

@@ -83,8 +83,8 @@ hl.config({
     },
 })
 
--- Optional power-saving toggles wrapped safely so option renames never break startup
-pcall(hl.config, { misc = { vfr = true, disable_splash_rendering = true } })
+-- Optional power-saving toggles wrapped safely (avoid keys removed in Hyprland 0.57+ like misc.vfr)
+pcall(hl.config, { misc = { disable_splash_rendering = true } })
 pcall(hl.config, { render = { direct_scanout = 1 } })
 
 -- Load modular hpOS Lua files safely
@@ -115,6 +115,11 @@ hl.bind(mainMod .. " + comma",  hl.dsp.exec_cmd("/usr/local/bin/hpos-settings"))
 hl.bind(mainMod .. " + I",      hl.dsp.exec_cmd("/usr/local/bin/hpos-installer"))
 hl.bind(mainMod .. " + F1",     hl.dsp.exec_cmd("/usr/local/bin/hpos-welcome"))
 hl.bind(mainMod .. " + Q",      hl.dsp.window.close())
+hl.bind(mainMod .. " + W",      hl.dsp.window.close())
+hl.bind(mainMod .. " + Tab",         hl.dsp.exec_cmd("hyprctl dispatch cyclenext"))
+hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.exec_cmd("hyprctl dispatch cyclenext prev"))
+hl.bind(mainMod .. " + H",           hl.dsp.exec_cmd("hyprctl dispatch movetoworkspacesilent special:minimized"))
+hl.bind(mainMod .. " + SHIFT + H",   hl.dsp.exec_cmd("hyprctl dispatch togglespecialworkspace minimized"))
 hl.bind(mainMod .. " + T",      hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + F",      hl.dsp.exec_cmd("hyprctl dispatch fullscreen 0"))
 hl.bind(mainMod .. " + L",      hl.dsp.exec_cmd("/usr/bin/hyprlock"))
@@ -143,13 +148,13 @@ hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- HP 15-dw1xxx hardware media, audio & brightness keys
-hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),        { locked = true, repeating = true })
-hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),       { locked = true, repeating = true })
-hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),     { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl set 5%+"),                            { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"),                            { locked = true, repeating = true })
+-- HP 15-dw1xxx hardware media, audio & brightness keys (with lightweight OSD)
+hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("/usr/local/bin/hpos-osd --volume-up"),       { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("/usr/local/bin/hpos-osd --volume-down"),     { locked = true, repeating = true })
+hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("/usr/local/bin/hpos-osd --volume-mute"),     { locked = true, repeating = true })
+hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("/usr/local/bin/hpos-osd --brightness-up"),   { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("/usr/local/bin/hpos-osd --brightness-down"), { locked = true, repeating = true })
 hl.bind("XF86AudioPlay",         hl.dsp.exec_cmd("playerctl play-pause"),                             { locked = true })
 hl.bind("XF86AudioPause",        hl.dsp.exec_cmd("playerctl play-pause"),                             { locked = true })
 hl.bind("XF86AudioNext",         hl.dsp.exec_cmd("playerctl next"),                                   { locked = true })

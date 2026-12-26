@@ -10,7 +10,7 @@ hl.window_rule({
     match  = { class = "org\\.hpos\\.Settings" },
     float  = true,
     center = true,
-    size   = "860 560",
+    size   = "840 520",
 })
 
 hl.window_rule({

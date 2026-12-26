@@ -1,26 +1,27 @@
-/* hpOS v1.1 — Sleek macOS-style Frosted Glass Top Menu Bar (28px) */
+/* hpOS v1.3 — Sleek macOS-style Frosted Glass Top Menu Bar (28px, tuned for 1366x768) */
 * {
   font-family: "Inter", "Noto Sans", sans-serif;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   border: none;
   border-radius: 0;
   min-height: 0;
+  box-shadow: none;
 }
 
 window#waybar {
-  background-color: rgba(20, 22, 30, 0.80);
+  background-color: rgba(18, 20, 28, 0.84);
   color: #f5f5f7;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
 }
 
 #custom-hpos {
   font-weight: 700;
   color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.10);
+  background-color: rgba(255, 255, 255, 0.08);
   border-radius: 6px;
-  margin: 3px 4px 3px 8px;
-  padding: 0 10px;
+  margin: 3px 3px 3px 6px;
+  padding: 0 8px;
 }
 
 #custom-hpos:hover {
@@ -28,11 +29,11 @@ window#waybar {
 }
 
 #workspaces {
-  margin: 3px 4px;
+  margin: 3px 2px;
 }
 
 #workspaces button {
-  padding: 0 7px;
+  padding: 0 6px;
   margin: 0 1px;
   border-radius: 6px;
   color: rgba(245, 245, 247, 0.55);
@@ -41,7 +42,7 @@ window#waybar {
 
 #workspaces button.active {
   color: #ffffff;
-  background-color: rgba(10, 132, 255, 0.82);
+  background-color: rgba(10, 132, 255, 0.85);
   font-weight: 700;
 }
 
@@ -51,14 +52,14 @@ window#waybar {
 
 #window {
   font-weight: 600;
-  color: rgba(245, 245, 247, 0.88);
-  padding: 0 8px;
+  color: rgba(245, 245, 247, 0.84);
+  padding: 0 6px;
 }
 
 #clock {
   font-weight: 600;
   color: #ffffff;
-  padding: 0 12px;
+  padding: 0 10px;
   border-radius: 6px;
   margin: 3px 0;
   background-color: rgba(255, 255, 255, 0.06);
@@ -69,8 +70,8 @@ window#waybar {
 #pulseaudio,
 #custom-spotlight,
 #custom-control {
-  padding: 0 9px;
-  margin: 3px 2px;
+  padding: 0 7px;
+  margin: 3px 1.5px;
   border-radius: 6px;
   color: #f5f5f7;
   background-color: rgba(255, 255, 255, 0.06);
@@ -85,7 +86,7 @@ window#waybar {
 }
 
 #custom-control {
-  margin-right: 8px;
+  margin-right: 6px;
 }
 
 #custom-power.eco {

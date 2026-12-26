@@ -191,11 +191,16 @@ class SpotlightEngine:
         results: list[SpotlightResult] = []
 
         if not q:
-            for app in self.apps[:6]:
+            seen_titles: set[str] = set()
+            for app in self.apps[:7]:
+                if app.name.lower() in seen_titles:
+                    continue
+                seen_titles.add(app.name.lower())
                 results.append(self._app_to_result(app, score=50))
-            results.append(
-                SpotlightResult("action", "Ajustes de hpOS", "Batería, App Nap, Trackpad y Pantalla", "SYS", "hpos-settings", 40)
-            )
+            if "ajustes de hpos" not in seen_titles:
+                results.append(
+                    SpotlightResult("action", "Ajustes de hpOS", "Batería, App Nap, Trackpad y Pantalla", "SYS", "hpos-settings", 40)
+                )
             return results[:limit]
 
         # Web explicit prefix
@@ -353,15 +358,19 @@ def _launch_gtk(daemon_mode: bool = False) -> int:
                 win_ref["entry"].grab_focus()
             return
 
+        gtk_settings = Gtk.Settings.get_default()
+        if gtk_settings is not None:
+            gtk_settings.set_property("gtk-application-prefer-dark-theme", theme == "dark")
+
         if css_file.is_file():
             provider = Gtk.CssProvider()
             provider.load_from_path(str(css_file))
             Gtk.StyleContext.add_provider_for_display(
-                Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+                Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER
             )
 
         win = Gtk.ApplicationWindow(application=gtk_app, title="hpOS Spotlight")
-        win.set_default_size(600, 380)
+        win.set_default_size(620, 390)
         win.set_decorated(False)
         win.set_resizable(False)
         win.add_css_class("hpos-surface")
@@ -391,6 +400,7 @@ def _launch_gtk(daemon_mode: bool = False) -> int:
         listbox = Gtk.ListBox()
         listbox.add_css_class("hpos-spotlight-list")
         scrolled = Gtk.ScrolledWindow()
+        scrolled.add_css_class("hpos-spotlight-scroll")
         scrolled.set_vexpand(True)
         scrolled.set_child(listbox)
         box.append(scrolled)
