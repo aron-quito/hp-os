@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Guía de hpOS
+Comment=Bienvenida, gestos del trackpad y atajos de teclado
+Exec=/usr/local/bin/hpos-welcome
+Icon=help-about
+Categories=Utility;Documentation;
+StartupNotify=false

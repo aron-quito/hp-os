@@ -1,6 +1,6 @@
-/* hpOS — Minimalist 26px macOS-inspired Top Menu Bar */
+/* hpOS v1.1 — Sleek macOS-style Frosted Glass Top Menu Bar (28px) */
 * {
-  font-family: "Inter", "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
+  font-family: "Inter", "Noto Sans", sans-serif;
   font-size: 12px;
   font-weight: 500;
   border: none;
@@ -9,44 +9,83 @@
 }
 
 window#waybar {
-  background-color: rgba(24, 24, 28, 0.78);
+  background-color: rgba(20, 22, 30, 0.80);
   color: #f5f5f7;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 #custom-hpos {
   font-weight: 700;
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.10);
+  border-radius: 6px;
+  margin: 3px 4px 3px 8px;
   padding: 0 10px;
+}
+
+#custom-hpos:hover {
+  background-color: rgba(10, 132, 255, 0.85);
+}
+
+#workspaces {
+  margin: 3px 4px;
+}
+
+#workspaces button {
+  padding: 0 7px;
+  margin: 0 1px;
+  border-radius: 6px;
+  color: rgba(245, 245, 247, 0.55);
+  background: transparent;
+}
+
+#workspaces button.active {
+  color: #ffffff;
+  background-color: rgba(10, 132, 255, 0.82);
+  font-weight: 700;
+}
+
+#workspaces button:hover {
+  background-color: rgba(255, 255, 255, 0.14);
 }
 
 #window {
   font-weight: 600;
-  color: rgba(245, 245, 247, 0.90);
-  padding: 0 6px;
-}
-
-#workspaces button {
-  padding: 0 4px;
-  color: rgba(245, 245, 247, 0.45);
-}
-
-#workspaces button.active {
-  color: #0a84ff;
+  color: rgba(245, 245, 247, 0.88);
+  padding: 0 8px;
 }
 
 #clock {
   font-weight: 600;
-  padding: 0 8px;
+  color: #ffffff;
+  padding: 0 12px;
+  border-radius: 6px;
+  margin: 3px 0;
+  background-color: rgba(255, 255, 255, 0.06);
 }
 
 #custom-power,
 #network,
-#bluetooth,
 #pulseaudio,
 #custom-spotlight,
 #custom-control {
-  padding: 0 7px;
+  padding: 0 9px;
+  margin: 3px 2px;
+  border-radius: 6px;
   color: #f5f5f7;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+#custom-spotlight:hover,
+#custom-control:hover,
+#custom-power:hover,
+#network:hover,
+#pulseaudio:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+#custom-control {
+  margin-right: 8px;
 }
 
 #custom-power.eco {

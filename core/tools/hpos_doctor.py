@@ -56,7 +56,41 @@ def _run_cmd(args: list[str], timeout: int = 3) -> str | None:
         return None
 
 
-def run_audit(sysfs_root: Path = Path("/sys"), proc_root: Path = Path("/proc")) -> dict[str, Any]:
+def detect_libva_driver(
+    environ: dict[str, str] | None = None,
+    env_files: list[Path] | None = None,
+) -> tuple[str, str]:
+    """Detect LIBVA_DRIVER_NAME from current env or system env files (handles sudo stripping)."""
+    env = environ if environ is not None else os.environ
+    current = (env.get("LIBVA_DRIVER_NAME") or "").strip()
+    if current:
+        return current, "env"
+    files = env_files if env_files is not None else [
+        Path("/etc/environment"),
+        Path("/etc/environment.d/10-hpos-wayland-vaapi.conf"),
+    ]
+    for path in files:
+        content = _read_text(path)
+        if not content:
+            continue
+        for line in content.splitlines():
+            clean = line.strip()
+            if clean.startswith("#") or "=" not in clean:
+                continue
+            key, val = clean.split("=", 1)
+            if key.strip() == "LIBVA_DRIVER_NAME":
+                parsed = val.strip().strip('"').strip("'")
+                if parsed:
+                    return parsed, str(path)
+    return "", "none"
+
+
+def run_audit(
+    sysfs_root: Path = Path("/sys"),
+    proc_root: Path = Path("/proc"),
+    env_files: list[Path] | None = None,
+    dri_driver_path: Path = Path("/usr/lib/dri/iHD_drv_video.so"),
+) -> dict[str, Any]:
     """Run all HP 15-dw1xxx power, GPU, memory, sleep, and compositor checks."""
     checks: list[CheckResult] = []
 
@@ -135,14 +169,21 @@ def run_audit(sysfs_root: Path = Path("/sys"), proc_root: Path = Path("/proc")) 
     else:
         checks.append(CheckResult("i915", "Intel UHD i915", "info", "Módulo no visible", ""))
 
-    # 5. VA-API driver
-    libva = os.environ.get("LIBVA_DRIVER_NAME", "")
+    # 5. VA-API driver (works both as user and under sudo)
+    libva, libva_src = detect_libva_driver(env_files=env_files)
+    ihd_present = dri_driver_path.exists()
+    vaapi_ok = libva == "iHD" and (ihd_present or env_files is not None)
+    vaapi_detail = f"LIBVA_DRIVER_NAME={libva or '(no definido)'}"
+    if libva_src not in ("env", "none"):
+        vaapi_detail += f" ({libva_src})"
+    if not ihd_present and env_files is None:
+        vaapi_detail += " [falta iHD_drv_video.so]"
     checks.append(
         CheckResult(
             "vaapi",
             "Aceleración de video VA-API",
-            "ok" if libva == "iHD" else "warn",
-            f"LIBVA_DRIVER_NAME={libva or '(no definido)'}",
+            "ok" if vaapi_ok else "warn",
+            vaapi_detail,
             "Debe ser iHD para Intel Comet Lake-U (H.264/VP9)",
         )
     )

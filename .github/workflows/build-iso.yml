@@ -51,6 +51,14 @@ jobs:
             echo "OK: $f"
           done
 
+      - name: Hyprland 0.57+ syntax regression check
+        run: |
+          if grep -rnE '\bwindowrulev2\b|\bworkspace_swipe\b' desktop/hypr/; then
+            echo "ERROR: Obsolete Hyprland syntax detected!"
+            exit 1
+          fi
+          echo "OK: Hyprland configs use modern 0.57+ syntax."
+
       - name: ShellCheck
         run: |
           if command -v shellcheck >/dev/null 2>&1; then

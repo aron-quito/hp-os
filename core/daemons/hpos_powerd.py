@@ -279,14 +279,11 @@ def format_waybar_payload(battery: dict[str, Any], mode: str) -> dict[str, Any]:
     on_ac = bool(battery.get("on_ac", False))
 
     mode_badge = {"eco": "ECO", "balanced": "BAL", "performance": "PER"}.get(mode, "BAL")
-    icon = "󰂄" if on_ac or status.lower() == "charging" else (
-        "󰁺" if (pct is not None and pct <= 15) else
-        "󰁼" if (pct is not None and pct <= 35) else
-        "󰁿" if (pct is not None and pct <= 65) else
-        "󰂁" if (pct is not None and pct <= 85) else "󰁹"
+    icon = "⚡" if on_ac or status.lower() == "charging" else (
+        "!" if (pct is not None and pct <= 15) else "BAT"
     )
     pct_str = f"{pct}%" if pct is not None else "--%"
-    watt_str = f" {watts:.1f}W" if watts is not None and watts > 0 else ""
+    watt_str = f" · {watts:.1f}W" if watts is not None and watts > 0 else ""
     text = f"{icon} {pct_str}{watt_str}"
 
     tooltip_lines = [

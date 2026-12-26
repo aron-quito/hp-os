@@ -42,14 +42,8 @@ def render_trackpad_conf(trackpad_cfg: dict[str, Any]) -> str:
         f"        scroll_factor = {scroll:.2f}\n"
         "    }\n"
         "}\n\n"
-        "gestures {\n"
-        "    workspace_swipe = true\n"
-        "    workspace_swipe_fingers = 3\n"
-        "    workspace_swipe_distance = 220\n"
-        "    workspace_swipe_cancel_ratio = 0.25\n"
-        "    workspace_swipe_create_new = true\n"
-        "    workspace_swipe_forever = false\n"
-        "}\n"
+        "gesture = 3, horizontal, workspace\n"
+        "gesture = 4, horizontal, workspace\n"
     )
 
 

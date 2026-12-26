@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Instalar hpOS
+Comment=Instalador gráfico Dual Boot o Disco Completo para HP Laptop 15-dw1xxx
+Exec=/usr/local/bin/hpos-installer
+Icon=system-software-install
+Categories=System;Settings;
+StartupNotify=false

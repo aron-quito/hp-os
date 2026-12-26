@@ -366,10 +366,13 @@ def _launch_gtk(daemon_mode: bool = False) -> int:
         win.set_resizable(False)
         win.add_css_class("hpos-surface")
         if has_layer_shell:
-            LayerShell.init_for_window(win)
-            LayerShell.set_layer(win, LayerShell.Layer.OVERLAY)
-            LayerShell.set_keyboard_mode(win, LayerShell.KeyboardMode.EXCLUSIVE)
-            LayerShell.set_namespace(win, "hpos-spotlight")
+            try:
+                LayerShell.init_for_window(win)
+                LayerShell.set_layer(win, LayerShell.Layer.OVERLAY)
+                LayerShell.set_keyboard_mode(win, LayerShell.KeyboardMode.EXCLUSIVE)
+                LayerShell.set_namespace(win, "hpos-spotlight")
+            except Exception:
+                pass
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         box.set_margin_top(10)

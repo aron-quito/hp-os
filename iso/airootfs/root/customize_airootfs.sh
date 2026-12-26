@@ -18,18 +18,18 @@ if [[ -d /opt/hpos ]]; then
   bash /opt/hpos/installer/install-hpos.sh --user hpos --skip-packages
 fi
 
-# Auto-login live session straight into Hyprland on tty1
+# Auto-login live session straight into hpos-session (Hyprland + env + shell) on tty1
 mkdir -p /etc/greetd
 cat > /etc/greetd/config.toml <<EOF
 [terminal]
 vt = 1
 
 [initial_session]
-command = "Hyprland"
+command = "/usr/local/bin/hpos-session"
 user = "hpos"
 
 [default_session]
-command = "tuigreet --time --remember --cmd Hyprland"
+command = "tuigreet --time --remember --cmd /usr/local/bin/hpos-session"
 user = "greeter"
 EOF
 

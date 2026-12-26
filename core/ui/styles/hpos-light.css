@@ -1,17 +1,67 @@
-/* hpOS — macOS-inspired Minimalist Light Theme (tuned for 1366x768) */
+/* hpOS v1.1 — macOS-inspired Minimalist Light Glass Theme (tuned for 1366x768) */
 
 window {
-  background-color: rgba(246, 246, 248, 0.92);
+  background-color: rgba(246, 246, 249, 0.94);
   color: #1d1d1f;
-  font-family: "Inter", "SF Pro Text", "Noto Sans", sans-serif;
+  font-family: "Inter", "Noto Sans", sans-serif;
   font-size: 13px;
 }
 
-.hpos-surface {
-  background-color: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(0, 0, 0, 0.10);
+window.hpos-dock-window {
+  background-color: transparent;
+}
+
+.hpos-dock-pill {
+  background-color: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-radius: 20px;
+  padding: 6px 12px;
+}
+
+button.hpos-dock-item {
+  background-color: transparent;
+  border: none;
+  border-radius: 12px;
+  padding: 5px 8px;
+  box-shadow: none;
+}
+
+button.hpos-dock-item:hover {
+  background-color: rgba(0, 0, 0, 0.09);
+}
+
+.hpos-dock-label {
+  font-size: 10px;
+  font-weight: 500;
+  color: #1d1d1f;
+}
+
+button.hpos-menu-item {
+  background-color: transparent;
+  border: none;
+  border-radius: 7px;
+  padding: 6px 10px;
+  color: #1d1d1f;
+  box-shadow: none;
+}
+
+button.hpos-menu-item:hover {
+  background-color: #007aff;
+  color: #ffffff;
+}
+
+.hpos-hero {
+  background-color: rgba(0, 122, 255, 0.10);
+  border: 1px solid rgba(0, 122, 255, 0.22);
   border-radius: 14px;
-  padding: 12px;
+  padding: 14px 16px;
+}
+
+.hpos-surface {
+  background-color: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 14px;
+  padding: 10px;
 }
 
 .hpos-card {
@@ -19,11 +69,11 @@ window {
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 12px;
   padding: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .hpos-title {
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 700;
   color: #1d1d1f;
 }
@@ -47,9 +97,9 @@ window {
 
 .hpos-pill {
   background-color: rgba(0, 0, 0, 0.06);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.09);
   border-radius: 999px;
-  padding: 5px 12px;
+  padding: 6px 14px;
   color: #1d1d1f;
 }
 

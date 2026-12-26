@@ -60,13 +60,17 @@ def main() -> int:
         win.add_css_class("hpos-surface")
 
         if has_layer_shell:
-            LayerShell.init_for_window(win)
-            LayerShell.set_layer(win, LayerShell.Layer.OVERLAY)
-            LayerShell.set_anchor(win, LayerShell.Edge.TOP, True)
-            LayerShell.set_anchor(win, LayerShell.Edge.RIGHT, True)
-            LayerShell.set_margin(win, LayerShell.Edge.TOP, 32)
-            LayerShell.set_margin(win, LayerShell.Edge.RIGHT, 10)
-            LayerShell.set_keyboard_mode(win, LayerShell.KeyboardMode.ON_DEMAND)
+            try:
+                LayerShell.init_for_window(win)
+                LayerShell.set_layer(win, LayerShell.Layer.OVERLAY)
+                LayerShell.set_anchor(win, LayerShell.Edge.TOP, True)
+                LayerShell.set_anchor(win, LayerShell.Edge.RIGHT, True)
+                LayerShell.set_margin(win, LayerShell.Edge.TOP, 34)
+                LayerShell.set_margin(win, LayerShell.Edge.RIGHT, 10)
+                LayerShell.set_keyboard_mode(win, LayerShell.KeyboardMode.ON_DEMAND)
+                LayerShell.set_namespace(win, "hpos-control-center")
+            except Exception:
+                pass
 
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         col.set_margin_top(10); col.set_margin_bottom(10)

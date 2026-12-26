@@ -1,36 +1,86 @@
-/* hpOS — macOS-inspired Minimalist Dark Theme (tuned for 1366x768) */
+/* hpOS v1.1 — macOS-inspired Minimalist Dark Glass Theme (tuned for 1366x768) */
 
 window {
-  background-color: rgba(28, 28, 32, 0.88);
+  background-color: rgba(24, 26, 34, 0.90);
   color: #f5f5f7;
-  font-family: "Inter", "SF Pro Text", "Noto Sans", sans-serif;
+  font-family: "Inter", "Noto Sans", sans-serif;
   font-size: 13px;
 }
 
-.hpos-surface {
-  background-color: rgba(36, 36, 40, 0.90);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+window.hpos-dock-window {
+  background-color: transparent;
+}
+
+.hpos-dock-pill {
+  background-color: rgba(26, 28, 38, 0.80);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  border-radius: 20px;
+  padding: 6px 12px;
+}
+
+button.hpos-dock-item {
+  background-color: transparent;
+  border: none;
+  border-radius: 12px;
+  padding: 5px 8px;
+  box-shadow: none;
+}
+
+button.hpos-dock-item:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.hpos-dock-label {
+  font-size: 10px;
+  font-weight: 500;
+  color: rgba(245, 245, 247, 0.92);
+}
+
+button.hpos-menu-item {
+  background-color: transparent;
+  border: none;
+  border-radius: 7px;
+  padding: 6px 10px;
+  color: #f5f5f7;
+  box-shadow: none;
+}
+
+button.hpos-menu-item:hover {
+  background-color: #0a84ff;
+  color: #ffffff;
+}
+
+.hpos-hero {
+  background-color: rgba(10, 132, 255, 0.16);
+  border: 1px solid rgba(100, 210, 255, 0.26);
   border-radius: 14px;
-  padding: 12px;
+  padding: 14px 16px;
+}
+
+.hpos-surface {
+  background-color: rgba(28, 30, 40, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  padding: 10px;
 }
 
 .hpos-card {
   background-color: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.11);
   border-radius: 12px;
   padding: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .hpos-title {
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 700;
   color: #f5f5f7;
 }
 
 .hpos-subtitle {
   font-size: 12px;
-  color: #a1a1a6;
+  color: #b0b3be;
 }
 
 .hpos-badge-ok {
@@ -46,10 +96,10 @@ window {
 }
 
 .hpos-pill {
-  background-color: rgba(255, 255, 255, 0.10);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background-color: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 999px;
-  padding: 5px 12px;
+  padding: 6px 14px;
   color: #f5f5f7;
 }
 
@@ -85,7 +135,7 @@ listbox.hpos-spotlight-list row:selected {
 }
 
 .hpos-sidebar {
-  background-color: rgba(22, 22, 26, 0.72);
+  background-color: rgba(18, 20, 26, 0.78);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   padding: 10px 8px;
 }

@@ -33,7 +33,8 @@ hyprland
 hyprlock
 hypridle
 waybar
-nwg-dock-hyprland
+swaybg
+fuzzel
 mako
 foot
 greetd
@@ -43,6 +44,9 @@ xdg-desktop-portal-hyprland
 xdg-desktop-portal-gtk
 qt6-wayland
 qt5-wayland
+papirus-icon-theme
+adw-gtk-theme
+gsettings-desktop-schemas
 thunar
 thunar-archive-plugin
 thunar-volman

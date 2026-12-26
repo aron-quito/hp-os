@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Centro de Control
+Comment=Controles rápidos de energía, brillo, volumen y tema
+Exec=/usr/local/bin/hpos-control-center
+Icon=preferences-desktop
+Categories=Settings;System;
+StartupNotify=false

@@ -30,7 +30,7 @@ if [[ "${EUID}" -ne 0 ]]; then
   exit 1
 fi
 
-echo "=== Instalando hpOS para HP Laptop 15-dw1xxx ==="
+echo "=== Instalando hpOS v1.1 para HP Laptop 15-dw1xxx ==="
 
 # 1. Install official Arch packages
 if [[ "${SKIP_PACKAGES}" -eq 0 ]]; then
@@ -61,6 +61,39 @@ install -Dm644 "${REPO_ROOT}/system/environment.d/10-hpos-wayland-vaapi.conf" /e
 install -Dm644 "${REPO_ROOT}/system/pacman/hpos-app-hook.hook" /etc/pacman.d/hooks/hpos-app-hook.hook
 install -Dm644 "${REPO_ROOT}/desktop/firefox/policies.json" /usr/lib/firefox/distribution/policies.json
 
+# Ensure global Wayland + Intel VA-API (iHD) vars are present in PAM /etc/environment & shell profile
+touch /etc/environment
+set_env_var() {
+  local key="$1"
+  local val="$2"
+  if grep -q "^${key}=" /etc/environment; then
+    sed -i "s|^${key}=.*|${key}=${val}|" /etc/environment
+  else
+    echo "${key}=${val}" >> /etc/environment
+  fi
+}
+set_env_var LIBVA_DRIVER_NAME "iHD"
+set_env_var VDPAU_DRIVER "va_gl"
+set_env_var MOZ_ENABLE_WAYLAND "1"
+set_env_var MOZ_USE_XINPUT2 "1"
+set_env_var ELECTRON_OZONE_PLATFORM_HINT "auto"
+set_env_var QT_QPA_PLATFORM "wayland;xcb"
+set_env_var GDK_BACKEND "wayland,x11,*"
+set_env_var GTK_THEME "adw-gtk3-dark"
+
+cat > /etc/profile.d/hpos-env.sh <<'EOF'
+export PATH="/usr/local/bin:${PATH}"
+export LIBVA_DRIVER_NAME="iHD"
+export VDPAU_DRIVER="va_gl"
+export MOZ_ENABLE_WAYLAND="1"
+export MOZ_USE_XINPUT2="1"
+export ELECTRON_OZONE_PLATFORM_HINT="auto"
+export QT_QPA_PLATFORM="wayland;xcb"
+export GDK_BACKEND="wayland,x11,*"
+export GTK_THEME="adw-gtk3-dark"
+EOF
+chmod 644 /etc/profile.d/hpos-env.sh
+
 # 3. Install core hpOS Python modules & CLI wrappers
 echo "[3/7] Instalando núcleo de hpOS (/usr/local/lib/hpos y /usr/local/bin/hpos-*)..."
 rm -rf /usr/local/lib/hpos
@@ -70,35 +103,76 @@ cp -r "${REPO_ROOT}/core/"* /usr/local/lib/hpos/
 write_wrapper() {
   local name="$1"
   local target="$2"
-  cat > "/usr/local/bin/${name}" <<EOF
+  local preload="${3:-0}"
+  if [[ "${preload}" -eq 1 ]]; then
+    cat > "/usr/local/bin/${name}" <<EOF
+#!/usr/bin/env bash
+if [[ -f /usr/lib/libgtk4-layer-shell.so ]]; then
+  export LD_PRELOAD="/usr/lib/libgtk4-layer-shell.so\${LD_PRELOAD:+:\$LD_PRELOAD}"
+fi
+exec python3 "/usr/local/lib/hpos/${target}" "\$@"
+EOF
+  else
+    cat > "/usr/local/bin/${name}" <<EOF
 #!/usr/bin/env bash
 exec python3 "/usr/local/lib/hpos/${target}" "\$@"
 EOF
+  fi
   chmod 755 "/usr/local/bin/${name}"
 }
 
-write_wrapper hpos-power          daemons/hpos_powerd.py
-write_wrapper hpos-appnapd        daemons/hpos_appnapd.py
-write_wrapper hpos-opt            optimizer/hpos_opt.py
-write_wrapper hpos-doctor         tools/hpos_doctor.py
-write_wrapper hpos-spotlight      ui/hpos_spotlight.py
-write_wrapper hpos-settings       ui/hpos_settings.py
-write_wrapper hpos-control-center ui/hpos_control_center.py
-write_wrapper hpos-quicklook      ui/hpos_quicklook.py
+write_wrapper hpos-power          daemons/hpos_powerd.py      0
+write_wrapper hpos-appnapd        daemons/hpos_appnapd.py     0
+write_wrapper hpos-opt            optimizer/hpos_opt.py       0
+write_wrapper hpos-doctor         tools/hpos_doctor.py        0
+write_wrapper hpos-wallpaper      tools/hpos_wallpaper.py     0
+write_wrapper hpos-spotlight      ui/hpos_spotlight.py        1
+write_wrapper hpos-control-center ui/hpos_control_center.py   1
+write_wrapper hpos-dock           ui/hpos_dock.py             1
+write_wrapper hpos-menu           ui/hpos_menu.py             1
+write_wrapper hpos-settings       ui/hpos_settings.py         0
+write_wrapper hpos-quicklook      ui/hpos_quicklook.py        0
+write_wrapper hpos-welcome        ui/hpos_welcome.py          0
+write_wrapper hpos-installer      ui/hpos_installer.py        0
 
-# 4. Store default /etc/hpos/config.json & kernel cmdline reference
+# Session launcher ensuring PATH, VA-API, and Wayland environment before exec Hyprland
+cat > /usr/local/bin/hpos-session <<'EOF'
+#!/usr/bin/env bash
+if [[ -f /etc/profile.d/hpos-env.sh ]]; then
+  # shellcheck disable=SC1091
+  source /etc/profile.d/hpos-env.sh
+fi
+export PATH="/usr/local/bin:/usr/bin:/bin"
+export XDG_CURRENT_DESKTOP="Hyprland"
+export XDG_SESSION_DESKTOP="Hyprland"
+export XDG_SESSION_TYPE="wayland"
+export LIBVA_DRIVER_NAME="iHD"
+export GTK_THEME="adw-gtk3-dark"
+exec Hyprland "$@"
+EOF
+chmod 755 /usr/local/bin/hpos-session
+
+# Install hpOS .desktop launchers
+if [[ -d "${REPO_ROOT}/desktop/applications" ]]; then
+  install -Dm644 "${REPO_ROOT}/desktop/applications/"*.desktop -t /usr/share/applications/
+  if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/share/applications 2>/dev/null || true
+  fi
+fi
+
+# 4. Store default /etc/hpos cmdline reference
 mkdir -p /etc/hpos
 install -Dm644 "${REPO_ROOT}/system/kernel/cmdline-hp-15-dw1xxx.conf" /etc/hpos/cmdline-hp-15-dw1xxx.conf
 
-# 5. Configure greetd to launch Hyprland seamlessly
-echo "[4/7] Configurando greetd (Hyprland)..."
+# 5. Configure greetd to launch hpos-session seamlessly
+echo "[4/7] Configurando greetd (hpos-session)..."
 mkdir -p /etc/greetd
 cat > /etc/greetd/config.toml <<EOF
 [terminal]
 vt = 1
 
 [default_session]
-command = "tuigreet --time --remember --cmd Hyprland"
+command = "tuigreet --time --remember --cmd /usr/local/bin/hpos-session"
 user = "greeter"
 EOF
 
@@ -118,6 +192,6 @@ fi
 echo "[7/7] Ejecutando auditoría inicial..."
 /usr/local/bin/hpos-doctor || true
 echo ""
-echo "✓ hpOS instalado correctamente. Recuerda añadir los parámetros de:"
+echo "✓ hpOS v1.1 instalado correctamente. Recuerda añadir los parámetros de:"
 echo "  /etc/hpos/cmdline-hp-15-dw1xxx.conf"
 echo "  en tu gestor de arranque UEFI (systemd-boot/GRUB) y reiniciar."

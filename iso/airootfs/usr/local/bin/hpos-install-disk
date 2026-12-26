@@ -1,55 +1,93 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# hpOS Interactive Disk Installer (GPT/UEFI + Btrfs zstd:1 + 4GB Safe Sleep swapfile)
-# Intended to be run from the hpOS Live ISO on HP Laptop 15-dw1xxx.
+# hpOS Disk Installer — Interactive CLI & --non-interactive backend for hpos-installer
+# Supports both Dual Boot (preserving Windows 11 EFI) and Full Disk (GPT + Btrfs zstd:1 + 4GB Safe Sleep).
 
 if [[ "${EUID}" -ne 0 ]]; then
   echo "Error: ejecuta con sudo: sudo hpos-install-disk" >&2
   exit 1
 fi
 
-echo "=== Instalador de hpOS a disco (HP Laptop 15-dw1xxx) ==="
-echo "Discos disponibles:"
-lsblk -d -o NAME,SIZE,MODEL,TYPE | grep disk
-echo ""
-read -rp "Disco destino (ej. /dev/nvme0n1): " DISK
-if [[ ! -b "${DISK}" ]]; then
-  echo "Error: ${DISK} no es un dispositivo de bloque válido." >&2
-  exit 1
+NON_INTERACTIVE=0
+MODE="full"
+DISK=""
+EFI_PART=""
+ROOT_PART=""
+NEW_USER=""
+NEW_PASS=""
+HOSTNAME="hpOS"
+KEYMAP="es"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --non-interactive) NON_INTERACTIVE=1; shift ;;
+    --mode) MODE="${2:-full}"; shift 2 ;;
+    --disk) DISK="${2:-}"; shift 2 ;;
+    --efi-part) EFI_PART="${2:-}"; shift 2 ;;
+    --root-part) ROOT_PART="${2:-}"; shift 2 ;;
+    --user) NEW_USER="${2:-}"; shift 2 ;;
+    --password) NEW_PASS="${2:-}"; shift 2 ;;
+    --hostname) HOSTNAME="${2:-hpOS}"; shift 2 ;;
+    --keymap) KEYMAP="${2:-es}"; shift 2 ;;
+    *) echo "Opción desconocida: $1" >&2; exit 1 ;;
+  esac
+done
+
+if [[ "${NON_INTERACTIVE}" -eq 0 ]]; then
+  echo "=== Instalador de hpOS a disco (HP Laptop 15-dw1xxx) ==="
+  echo "Discos disponibles:"
+  lsblk -d -o NAME,SIZE,MODEL,TYPE | grep disk
+  echo ""
+  read -rp "Modo [dualboot/full] (full): " MODE_IN
+  MODE="${MODE_IN:-full}"
+  read -rp "Disco destino (ej. /dev/nvme0n1): " DISK
+  if [[ "${MODE}" == "dualboot" ]]; then
+    lsblk -o NAME,SIZE,FSTYPE,PARTTYPENAME "${DISK}"
+    read -rp "Partición EFI existente (ej. /dev/nvme0n1p1): " EFI_PART
+    read -rp "Partición libre para hpOS (ej. /dev/nvme0n1p5): " ROOT_PART
+  fi
+  read -rp "Nombre de usuario para hpOS: " NEW_USER
+  read -rsp "Contraseña para ${NEW_USER}: " NEW_PASS
+  echo ""
+  read -rp "Nombre del equipo (hostname) [hpOS]: " HOST_IN
+  HOSTNAME="${HOST_IN:-hpOS}"
+  echo ""
+  echo "ADVERTENCIA: se formateará ${ROOT_PART:-$DISK}."
+  read -rp "Escribe 'SI BORRAR' para confirmar: " CONFIRM
+  if [[ "${CONFIRM}" != "SI BORRAR" ]]; then
+    echo "Instalación cancelada."
+    exit 0
+  fi
 fi
 
-read -rp "Nombre de usuario para hpOS: " NEW_USER
-read -rsp "Contraseña para ${NEW_USER}: " NEW_PASS
-echo ""
-read -rp "Nombre del equipo (hostname) [hpOS]: " HOSTNAME
-HOSTNAME="${HOSTNAME:-hpOS}"
-
-echo ""
-echo "ADVERTENCIA: se borrarán TODOS los datos en ${DISK}."
-read -rp "Escribe 'SI BORRAR' para confirmar: " CONFIRM
-if [[ "${CONFIRM}" != "SI BORRAR" ]]; then
-  echo "Instalación cancelada."
-  exit 0
-fi
-
-# Partition naming (nvme uses p1/p2)
-if [[ "${DISK}" == *"nvme"* ]] || [[ "${DISK}" == *"mmcblk"* ]]; then
-  EFI_PART="${DISK}p1"
-  ROOT_PART="${DISK}p2"
+if [[ "${MODE}" == "full" ]]; then
+  if [[ ! -b "${DISK}" ]]; then
+    echo "Error: ${DISK} no es un disco válido." >&2
+    exit 1
+  fi
+  if [[ "${DISK}" == *"nvme"* ]] || [[ "${DISK}" == *"mmcblk"* ]]; then
+    EFI_PART="${DISK}p1"
+    ROOT_PART="${DISK}p2"
+  else
+    EFI_PART="${DISK}1"
+    ROOT_PART="${DISK}2"
+  fi
+  echo "[1/6] Particionando ${DISK} (GPT: 512M EFI + resto Btrfs)..."
+  parted -s "${DISK}" mklabel gpt
+  parted -s "${DISK}" mkpart ESP fat32 1MiB 513MiB
+  parted -s "${DISK}" set 1 esp on
+  parted -s "${DISK}" mkpart root btrfs 513MiB 100%
+  mkfs.fat -F32 -n HPOS_EFI "${EFI_PART}"
+  mkfs.btrfs -f -L hpOS "${ROOT_PART}"
 else
-  EFI_PART="${DISK}1"
-  ROOT_PART="${DISK}2"
+  if [[ ! -b "${EFI_PART}" ]] || [[ ! -b "${ROOT_PART}" ]]; then
+    echo "Error: en modo dualboot debes indicar particiones EFI y raíz válidas." >&2
+    exit 1
+  fi
+  echo "[1/6] Dual Boot seguro: conservando EFI ${EFI_PART} (Windows intacto) y formateando ${ROOT_PART} como Btrfs..."
+  mkfs.btrfs -f -L hpOS "${ROOT_PART}"
 fi
-
-echo "[1/6] Particionando ${DISK} (GPT: 512M EFI + resto Btrfs)..."
-parted -s "${DISK}" mklabel gpt
-parted -s "${DISK}" mkpart ESP fat32 1MiB 513MiB
-parted -s "${DISK}" set 1 esp on
-parted -s "${DISK}" mkpart root btrfs 513MiB 100%
-
-mkfs.fat -F32 -n HPOS_EFI "${EFI_PART}"
-mkfs.btrfs -f -L hpOS "${ROOT_PART}"
 
 echo "[2/6] Creando subvolúmenes Btrfs (@, @home, @snapshots)..."
 mount "${ROOT_PART}" /mnt
@@ -88,13 +126,14 @@ arch-chroot /mnt /bin/bash -euo pipefail -c "
   echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen
   locale-gen
   echo 'LANG=es_ES.UTF-8' > /etc/locale.conf
+  echo 'KEYMAP=${KEYMAP}' > /etc/vconsole.conf
   echo '${HOSTNAME}' > /etc/hostname
   useradd -m -G wheel,video,audio,input,network -s /bin/bash '${NEW_USER}'
   echo '${NEW_USER}:${NEW_PASS}' | chpasswd
   sed -i 's/^# %wheel ALL=(ALL:ALL) ALL/%wheel ALL=(ALL:ALL) ALL/' /etc/sudoers
-  bootctl install
+  bootctl install || true
   cat > /boot/loader/loader.conf <<EOF
-timeout 2
+timeout 3
 default hpos.conf
 editor no
 EOF
@@ -110,4 +149,4 @@ EOF
 
 echo "[6/6] Finalizando..."
 umount -R /mnt
-echo "✓ hpOS instalado en ${DISK}. Retira el USB y reinicia."
+echo "✓ hpOS instalado correctamente (${MODE}). Retira el USB y reinicia."

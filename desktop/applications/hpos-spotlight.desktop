@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Spotlight
+Comment=Buscador instantáneo, calculadora y acciones de hpOS (Super+Space)
+Exec=/usr/local/bin/hpos-spotlight --toggle
+Icon=system-search
+Categories=Utility;
+StartupNotify=false
