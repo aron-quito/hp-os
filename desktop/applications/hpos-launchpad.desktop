@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Aplicaciones
+Comment=Cuadrícula visual estilo Launchpad con todas tus apps
+Exec=/usr/local/bin/hpos-launchpad
+Icon=hpos-launchpad
+Categories=Utility;
+StartupNotify=false

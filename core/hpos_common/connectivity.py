@@ -27,6 +27,15 @@ class BluetoothDevice:
     connected: bool
 
 
+@dataclass(frozen=True)
+class NetworkInterface:
+    device: str
+    dev_type: str
+    state: str
+    connection: str
+    ip4: str = ""
+
+
 def _default_runner(args: list[str], timeout: float = 10.0) -> tuple[int, str, str]:
     try:
         proc = subprocess.run(
@@ -157,6 +166,55 @@ def disconnect_wifi(runner: CommandRunner = _default_runner) -> tuple[bool, str]
     return rc2 == 0, (out2.strip() or err2.strip() or ("Desconectado." if rc2 == 0 else "Error al desconectar."))
 
 
+def forget_wifi(ssid: str, runner: CommandRunner = _default_runner) -> tuple[bool, str]:
+    clean_ssid = ssid.strip()
+    if not clean_ssid:
+        return False, "SSID vacío."
+    rc, out, err = runner(["nmcli", "con", "delete", "id", clean_ssid], 8.0)
+    return rc == 0, (out.strip() or err.strip() or ("Red olvidada." if rc == 0 else "No se pudo olvidar la red."))
+
+
+def list_network_interfaces(runner: CommandRunner = _default_runner) -> list[NetworkInterface]:
+    rc, out, _ = runner(["nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "dev"], 6.0)
+    if rc != 0:
+        return []
+    interfaces: list[NetworkInterface] = []
+    for raw in out.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        parts = _split_nmcli_terse(line)
+        if len(parts) < 4:
+            continue
+        dev, dev_type, state, conn = parts[0].strip(), parts[1].strip(), parts[2].strip(), parts[3].strip()
+        if dev_type in ("loopback", "wifi-p2p"):
+            continue
+        ip4 = ""
+        if state == "connected":
+            rc_ip, out_ip, _ = runner(["nmcli", "-g", "IP4.ADDRESS", "dev", "show", dev], 4.0)
+            if rc_ip == 0 and out_ip.strip():
+                ip4 = out_ip.splitlines()[0].strip()
+        interfaces.append(NetworkInterface(device=dev, dev_type=dev_type, state=state, connection=conn, ip4=ip4))
+    return interfaces
+
+
+def get_wifi_details(runner: CommandRunner = _default_runner) -> dict[str, str]:
+    nets = scan_wifi_networks(rescan=False, runner=runner)
+    active = next((n for n in nets if n.in_use), None)
+    if active is None:
+        return {"connected": "false", "ssid": "", "device": "", "ip4": "", "signal": "0", "security": ""}
+    ifaces = list_network_interfaces(runner=runner)
+    wifi_if = next((i for i in ifaces if i.dev_type == "wifi" and i.state == "connected"), None)
+    return {
+        "connected": "true",
+        "ssid": active.ssid,
+        "device": wifi_if.device if wifi_if else "",
+        "ip4": wifi_if.ip4 if wifi_if else "",
+        "signal": str(active.signal),
+        "security": active.security,
+    }
+
+
 def get_bluetooth_enabled(runner: CommandRunner = _default_runner) -> bool:
     rc, out, _ = runner(["bluetoothctl", "show"], 5.0)
     if rc != 0:
@@ -235,6 +293,27 @@ def disconnect_bluetooth(
         return False, "Dirección MAC inválida."
     rc, out, err = runner(["bluetoothctl", "disconnect", clean_mac], 10.0)
     msg = out.strip() or err.strip() or ("Desconectado." if rc == 0 else "Error al desconectar.")
+    return rc == 0, msg
+
+
+def scan_bluetooth_discover(
+    duration_sec: int = 6,
+    runner: CommandRunner = _default_runner,
+) -> list[BluetoothDevice]:
+    sec = max(2, min(20, int(duration_sec)))
+    runner(["bluetoothctl", "--timeout", str(sec), "scan", "on"], float(sec + 5))
+    return list_bluetooth_devices(runner=runner)
+
+
+def remove_bluetooth(
+    mac: str,
+    runner: CommandRunner = _default_runner,
+) -> tuple[bool, str]:
+    clean_mac = mac.strip()
+    if not clean_mac:
+        return False, "Dirección MAC inválida."
+    rc, out, err = runner(["bluetoothctl", "remove", clean_mac], 8.0)
+    msg = out.strip() or err.strip() or ("Dispositivo olvidado." if rc == 0 else "Error al olvidar.")
     return rc == 0, msg
 
 

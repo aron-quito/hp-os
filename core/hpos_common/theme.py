@@ -1,4 +1,4 @@
-"""Live desktop theme engine for hpOS (GTK3/GTK4 settings, state.json, gsettings & shell reload)."""
+"""Live desktop theme & accent engine for hpOS (GTK3/GTK4 settings, state.json, gsettings & shell reload)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,15 @@ from typing import Any, Callable
 from hpos_common.config import update_user_state
 
 CommandRunner = Callable[[list[str], float], tuple[int, str, str]]
+
+ACCENT_COLORS: dict[str, str] = {
+    "blue": "#0a84ff",
+    "purple": "#bf5af2",
+    "pink": "#ff375f",
+    "orange": "#ff9f0a",
+    "green": "#30d158",
+    "graphite": "#8e8e93",
+}
 
 
 def _default_runner(args: list[str], timeout: float = 5.0) -> tuple[int, str, str]:
@@ -23,6 +32,33 @@ def _default_runner(args: list[str], timeout: float = 5.0) -> tuple[int, str, st
         return proc.returncode, proc.stdout or "", proc.stderr or ""
     except (OSError, subprocess.SubprocessError) as exc:
         return 1, "", str(exc)
+
+
+def render_accent_css(accent: str) -> str:
+    """Return dynamic CSS overrides for the chosen macOS accent color."""
+    hex_color = ACCENT_COLORS.get(accent.strip().lower(), ACCENT_COLORS["blue"])
+    return (
+        f"button.hpos-pill:checked,\n"
+        f"button.hpos-pill.suggested-action,\n"
+        f"button.suggested-action,\n"
+        f"button.hpos-nav-pill.active,\n"
+        f"button.hpos-tile-active,\n"
+        f"listbox.hpos-sidebar row:selected,\n"
+        f"listbox.hpos-spotlight-list row:selected,\n"
+        f"button.hpos-menu-item:hover,\n"
+        f"switch:checked {{\n"
+        f"  background-color: {hex_color};\n"
+        f"  border-color: {hex_color};\n"
+        f"}}\n"
+        f"scale highlight,\n"
+        f"progressbar progress,\n"
+        f".hpos-dock-dot-active {{\n"
+        f"  background-color: {hex_color};\n"
+        f"}}\n"
+        f"notebook > header tab:checked {{\n"
+        f"  border-bottom-color: {hex_color};\n"
+        f"}}\n"
+    )
 
 
 def render_gtk_settings_ini(theme: str) -> str:
@@ -42,19 +78,26 @@ def render_gtk_settings_ini(theme: str) -> str:
 
 def apply_theme(
     theme: str,
+    accent: str | None = None,
     home: Path | None = None,
     user_state_path: Path | None = None,
     runner: CommandRunner | None = None,
     restart_shell: bool = True,
 ) -> dict[str, Any]:
-    """Persist theme and apply it across GTK3/GTK4 configs, gsettings, and live hpOS surfaces."""
+    """Persist theme (and optional accent) and apply across GTK3/GTK4, gsettings, and live hpOS surfaces."""
     norm = theme.strip().lower()
     if norm not in ("dark", "light"):
         raise ValueError(f"Unsupported theme: {theme!r} (expected 'dark' or 'light')")
 
     home_dir = home or Path.home()
     state_target = user_state_path or (home_dir / ".config" / "hpos" / "state.json")
-    cfg = update_user_state("display", {"theme": norm}, user_path=state_target)
+    updates: dict[str, Any] = {"theme": norm}
+    if accent is not None:
+        acc_norm = accent.strip().lower()
+        if acc_norm not in ACCENT_COLORS:
+            raise ValueError(f"Unsupported accent: {accent!r}")
+        updates["accent"] = acc_norm
+    cfg = update_user_state("display", updates, user_path=state_target)
 
     ini_content = render_gtk_settings_ini(norm)
     written_files: list[str] = []
@@ -94,6 +137,7 @@ def apply_theme(
 
     return {
         "theme": norm,
+        "accent": updates.get("accent"),
         "written_files": written_files,
         "state_path": str(state_target),
         "config": cfg,

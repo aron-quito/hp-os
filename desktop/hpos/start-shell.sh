@@ -12,6 +12,7 @@ echo "=== hpOS shell start: $(date -Iseconds) ==="
 export PATH="/usr/local/bin:/usr/bin:/bin"
 export LIBVA_DRIVER_NAME="iHD"
 export GTK_THEME="adw-gtk3-dark"
+export GTK_ICON_THEME="Papirus-Dark"
 
 # Wait briefly for Wayland socket to settle
 sleep 0.3
@@ -64,12 +65,14 @@ if [[ -x /usr/local/bin/hpos-dock ]]; then
   echo "Started hpos-dock"
 fi
 
-# 6. Core hpOS background daemons (App Nap + instant Spotlight daemon)
-pkill -f "hpos_appnapd.py" 2>/dev/null || true
-/usr/local/bin/hpos-appnapd --daemon &
-pkill -f "hpos_spotlight.py" 2>/dev/null || true
-/usr/local/bin/hpos-spotlight --daemon &
-echo "Started hpos-appnapd & hpos-spotlight daemon"
+# 6. Core hpOS background daemons (App Nap + instant Spotlight daemon, skip if already active)
+if ! pgrep -f "hpos_appnapd.py" >/dev/null 2>&1; then
+  /usr/local/bin/hpos-appnapd --daemon &
+fi
+if ! pgrep -f "hpos_spotlight.py" >/dev/null 2>&1; then
+  /usr/local/bin/hpos-spotlight --daemon &
+fi
+echo "Ensured hpos-appnapd & hpos-spotlight daemon"
 
 # 7. First-boot Welcome & Tutorial window (unless dismissed)
 if [[ ! -f "${HOME}/.config/hpos/hide-welcome" ]] && [[ -x /usr/local/bin/hpos-welcome ]]; then

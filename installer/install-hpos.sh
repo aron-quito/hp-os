@@ -30,7 +30,7 @@ if [[ "${EUID}" -ne 0 ]]; then
   exit 1
 fi
 
-echo "=== Instalando hpOS v1.3 para HP Laptop 15-dw1xxx ==="
+echo "=== Instalando hpOS v2.0 para HP Laptop 15-dw1xxx ==="
 
 # 1. Install official Arch packages
 if [[ "${SKIP_PACKAGES}" -eq 0 ]]; then
@@ -127,11 +127,15 @@ write_wrapper hpos-opt            optimizer/hpos_opt.py       0
 write_wrapper hpos-doctor         tools/hpos_doctor.py        0
 write_wrapper hpos-wallpaper      tools/hpos_wallpaper.py     0
 write_wrapper hpos-osd            tools/hpos_osd.py           0
+write_wrapper hpos-reload         tools/hpos_reload.py        0
 write_wrapper hpos-spotlight      ui/hpos_spotlight.py        1
 write_wrapper hpos-control-center ui/hpos_control_center.py   1
 write_wrapper hpos-dock           ui/hpos_dock.py             1
 write_wrapper hpos-menu           ui/hpos_menu.py             1
 write_wrapper hpos-settings       ui/hpos_settings.py         0
+write_wrapper hpos-monitor        ui/hpos_monitor.py          0
+write_wrapper hpos-launchpad      ui/hpos_launchpad.py        0
+write_wrapper hpos-notifications  ui/hpos_notifications.py    1
 write_wrapper hpos-quicklook      ui/hpos_quicklook.py        0
 write_wrapper hpos-welcome        ui/hpos_welcome.py          0
 write_wrapper hpos-installer      ui/hpos_installer.py        0
@@ -155,6 +159,15 @@ fi
 exec Hyprland "$@"
 EOF
 chmod 755 /usr/local/bin/hpos-session
+
+# Install bundled macOS squircle SVG icons
+if [[ -d "${REPO_ROOT}/core/ui/icons" ]]; then
+  install -Dm644 "${REPO_ROOT}/core/ui/icons/"*.svg -t /usr/share/icons/hicolor/scalable/apps/
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f /usr/share/icons/hicolor 2>/dev/null || true
+    gtk-update-icon-cache -f /usr/share/icons/Papirus-Dark 2>/dev/null || true
+  fi
+fi
 
 # Install hpOS .desktop launchers
 if [[ -d "${REPO_ROOT}/desktop/applications" ]]; then
@@ -196,6 +209,6 @@ fi
 echo "[7/7] Ejecutando auditoría inicial..."
 /usr/local/bin/hpos-doctor || true
 echo ""
-echo "✓ hpOS v1.3 instalado correctamente. Recuerda añadir los parámetros de:"
+echo "✓ hpOS v2.0 instalado correctamente. Recuerda añadir los parámetros de:"
 echo "  /etc/hpos/cmdline-hp-15-dw1xxx.conf"
 echo "  en tu gestor de arranque UEFI (systemd-boot/GRUB) y reiniciar."

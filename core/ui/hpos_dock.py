@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hpOS Dock — Frosted glass macOS-style pill dock with running indicators & focus-or-launch."""
+"""hpOS Dock v2.0 — Vibrant macOS squircle pill dock with running indicators & focus-or-launch."""
 
 from __future__ import annotations
 
@@ -16,16 +16,23 @@ if str(_ROOT) not in sys.path:
 from hpos_common.config import load_config
 from hpos_common.hyprland import HyprlandClient
 
-# (label, icon_name, exec_cmd, class_pattern, focus_if_running)
-PINNED_ITEMS: list[tuple[str, str, str, str, bool]] = [
-    ("Finder", "system-file-manager", "/usr/bin/thunar", "thunar", True),
+# (label, icon_key, exec_cmd, class_pattern, focus_if_running)
+PRIMARY_ITEMS: list[tuple[str, str, str, str, bool]] = [
+    ("Finder", "finder", "/usr/bin/thunar", "thunar", True),
+    ("Aplicaciones", "launchpad", "/usr/local/bin/hpos-launchpad", "org.hpos.launchpad", True),
     ("Firefox", "firefox", "/usr/bin/firefox", "firefox", True),
-    ("Terminal", "utilities-terminal", "/usr/bin/foot", "foot", False),
-    ("Spotlight", "system-search", "/usr/local/bin/hpos-spotlight --toggle", "", False),
-    ("Ajustes", "preferences-system", "/usr/local/bin/hpos-settings", "org.hpos.settings", True),
-    ("Instalar", "system-software-install", "/usr/local/bin/hpos-installer", "org.hpos.installer", True),
-    ("Guía", "help-about", "/usr/local/bin/hpos-welcome", "org.hpos.welcome", True),
+    ("Terminal", "terminal", "/usr/bin/foot", "foot", False),
+    ("Monitor", "monitor", "/usr/local/bin/hpos-monitor", "org.hpos.monitor", True),
+    ("Ajustes", "settings", "/usr/local/bin/hpos-settings", "org.hpos.settings", True),
 ]
+
+UTILITY_ITEMS: list[tuple[str, str, str, str, bool]] = [
+    ("Spotlight", "spotlight", "/usr/local/bin/hpos-spotlight --toggle", "", False),
+    ("Instalar", "installer", "/usr/local/bin/hpos-installer", "org.hpos.installer", True),
+    ("Guía", "welcome", "/usr/local/bin/hpos-welcome", "org.hpos.welcome", True),
+]
+
+PINNED_ITEMS = PRIMARY_ITEMS + UTILITY_ITEMS
 
 
 def match_running_classes(clients: list[dict[str, Any]], class_patterns: list[str]) -> set[str]:
@@ -72,7 +79,8 @@ def main() -> int:
     import gi
 
     gi.require_version("Gtk", "4.0")
-    from gi.repository import Gdk, GLib, Gtk
+    from gi.repository import GLib, Gtk
+    from ui.hpos_ui import load_app_icon, setup_hpos_theme
 
     try:
         gi.require_version("Gtk4LayerShell", "1.0")
@@ -82,23 +90,15 @@ def main() -> int:
         has_layer_shell = False
 
     cfg = load_config()
-    theme = cfg.get("display", {}).get("theme", "dark")
-    css_file = Path(__file__).resolve().parent / "styles" / f"hpos-{theme}.css"
+    dock_cfg = cfg.get("dock", {})
+    icon_size = max(28, min(48, int(dock_cfg.get("icon_size", 38))))
+    show_labels = bool(dock_cfg.get("show_labels", False))
     hypr = HyprlandClient()
 
     app = Gtk.Application(application_id="org.hpos.Dock")
 
     def on_activate(gtk_app: Gtk.Application) -> None:
-        gtk_settings = Gtk.Settings.get_default()
-        if gtk_settings is not None:
-            gtk_settings.set_property("gtk-application-prefer-dark-theme", theme == "dark")
-
-        if css_file.is_file():
-            provider = Gtk.CssProvider()
-            provider.load_from_path(str(css_file))
-            Gtk.StyleContext.add_provider_for_display(
-                Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER
-            )
+        setup_hpos_theme()
 
         win = Gtk.ApplicationWindow(application=gtk_app, title="hpOS Dock")
         win.set_decorated(False)
@@ -116,7 +116,7 @@ def main() -> int:
             except Exception:
                 pass
 
-        pill = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        pill = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         pill.add_css_class("hpos-dock-pill")
 
         dot_widgets: dict[str, Gtk.Box] = {}
@@ -130,38 +130,42 @@ def main() -> int:
                     return
             _launch(cmd)
 
-        for label, icon_name, cmd, class_pat, focus_existing in PINNED_ITEMS:
-            btn = Gtk.Button()
-            btn.set_tooltip_text(label)
-            btn.add_css_class("hpos-dock-item")
+        def add_items(items: list[tuple[str, str, str, str, bool]]) -> None:
+            for label, icon_key, cmd, class_pat, focus_existing in items:
+                btn = Gtk.Button()
+                btn.set_tooltip_text(label)
+                btn.add_css_class("hpos-dock-item")
 
-            inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            inner.set_halign(Gtk.Align.CENTER)
-            img = Gtk.Image.new_from_icon_name(icon_name)
-            img.set_pixel_size(30)
-            cap = Gtk.Label(label=label)
-            cap.add_css_class("hpos-dock-label")
-            dot = Gtk.Box()
-            dot.set_halign(Gtk.Align.CENTER)
-            dot.add_css_class("hpos-dock-dot")
-            if class_pat:
-                dot_widgets[class_pat] = dot
-            inner.append(img)
-            inner.append(cap)
-            inner.append(dot)
-            btn.set_child(inner)
-            btn.connect("clicked", on_item_clicked, cmd, class_pat, focus_existing)
-            pill.append(btn)
+                inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+                inner.set_halign(Gtk.Align.CENTER)
+                img = load_app_icon(icon_key, size=icon_size)
+                inner.append(img)
+                if show_labels:
+                    cap = Gtk.Label(label=label)
+                    cap.add_css_class("hpos-dock-label")
+                    inner.append(cap)
+                dot = Gtk.Box()
+                dot.set_halign(Gtk.Align.CENTER)
+                dot.add_css_class("hpos-dock-dot")
+                if class_pat:
+                    dot_widgets[class_pat] = dot
+                inner.append(dot)
+                btn.set_child(inner)
+                btn.connect("clicked", on_item_clicked, cmd, class_pat, focus_existing)
+                pill.append(btn)
+
+        add_items(PRIMARY_ITEMS)
+        sep = Gtk.Box()
+        sep.add_css_class("hpos-dock-sep")
+        pill.append(sep)
+        add_items(UTILITY_ITEMS)
 
         def refresh_dots() -> bool:
             if not hypr.available:
                 return True
             running = match_running_classes(hypr.get_clients(), class_patterns)
             for pat, dot in dot_widgets.items():
-                if pat in running:
-                    dot.add_css_class("hpos-dock-dot-active")
-                else:
-                    dot.remove_css_class("hpos-dock-dot-active")
+                dot.add_css_class("hpos-dock-dot-active") if pat in running else dot.remove_css_class("hpos-dock-dot-active")
             return True
 
         refresh_dots()

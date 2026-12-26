@@ -87,6 +87,10 @@ Documento de ingeniería de software que establece la visión, restricciones fí
 | **NFR-05** | **Integridad CI** | Finales de línea **LF** estrictos, `compileall` Python, `unittest` en verde, validación JSON, `bash -n`, regresión Hyprland `0.57+` y `luac -p` en build de ISO. |
 | **NFR-06** | **Reproducibilidad** | Cero AUR; 100% de paquetes disponibles en `core` / `extra` de Arch Linux. |
 
+| **FR-11** | **Monitor de Actividad** | `hpos-monitor` (`Super+Esc`): 4 tarjetas de métricas, tabla de procesos con *Forzar salida* y diagnóstico visual `hpOS Doctor`. |
+| **FR-12** | **Launchpad & Notificaciones** | `hpos-launchpad` (`Super+A`): cuadrícula visual filtrable sin ruido XFCE. `hpos-notifications` (clic reloj): calendario, DND, widget sistema e historial `makoctl`. |
+| **FR-13** | **Sistema visual macOS Sequoia** | Superficies sólidas opacas (cero texto fantasma tras ventanas), 8 iconos squircle SVG propios (`core/ui/icons/`), `hpos_ui.py`, 6 fondos de pantalla y 6 colores de énfasis. |
+
 ---
 
 ## 4. Matriz de completitud por subsistema

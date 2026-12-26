@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hpOS Top-Left System Menu — macOS Apple-menu equivalent popover."""
+"""hpOS Top-Left System Menu v2.0 — macOS Apple-menu equivalent popover."""
 
 from __future__ import annotations
 
@@ -12,12 +12,13 @@ _ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from hpos_common.config import load_config
-
 MENU_ITEMS: list[tuple[str, str] | None] = [
     ("Acerca de esta HP", "/usr/local/bin/hpos-settings --page about"),
     ("Ajustes del Sistema...", "/usr/local/bin/hpos-settings"),
+    ("Monitor de Actividad", "/usr/local/bin/hpos-monitor"),
+    ("Aplicaciones (Launchpad)", "/usr/local/bin/hpos-launchpad"),
     ("App Nap y Optimizador", "/usr/local/bin/hpos-settings --page appnap"),
+    None,
     ("Instalar hpOS en disco...", "/usr/local/bin/hpos-installer"),
     ("Guía y Atajos de hpOS", "/usr/local/bin/hpos-welcome"),
     None,
@@ -38,10 +39,22 @@ def _run(cmd: str) -> None:
 
 
 def main() -> int:
+    from ui.hpos_ui import claim_popover, release_popover
+
+    if not claim_popover("menu"):
+        return 0
+    try:
+        return _run_menu()
+    finally:
+        release_popover("menu")
+
+
+def _run_menu() -> int:
     import gi
 
     gi.require_version("Gtk", "4.0")
     from gi.repository import Gdk, Gtk
+    from ui.hpos_ui import attach_popover_autoclose, setup_hpos_theme
 
     try:
         gi.require_version("Gtk4LayerShell", "1.0")
@@ -50,26 +63,13 @@ def main() -> int:
     except (ValueError, ImportError):
         has_layer_shell = False
 
-    cfg = load_config()
-    theme = cfg.get("display", {}).get("theme", "dark")
-    css_file = Path(__file__).resolve().parent / "styles" / f"hpos-{theme}.css"
-
     app = Gtk.Application(application_id="org.hpos.Menu")
 
     def on_activate(gtk_app: Gtk.Application) -> None:
-        gtk_settings = Gtk.Settings.get_default()
-        if gtk_settings is not None:
-            gtk_settings.set_property("gtk-application-prefer-dark-theme", theme == "dark")
-
-        if css_file.is_file():
-            provider = Gtk.CssProvider()
-            provider.load_from_path(str(css_file))
-            Gtk.StyleContext.add_provider_for_display(
-                Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER
-            )
+        setup_hpos_theme()
 
         win = Gtk.ApplicationWindow(application=gtk_app, title="hpOS Menu")
-        win.set_default_size(240, 200)
+        win.set_default_size(245, 220)
         win.set_decorated(False)
         win.add_css_class("hpos-surface")
 
@@ -97,8 +97,10 @@ def main() -> int:
                 box.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
                 continue
             label, cmd = entry
-            btn = Gtk.Button(label=label)
+            btn = Gtk.Button()
             btn.add_css_class("hpos-menu-item")
+            lbl = Gtk.Label(label=label, xalign=0)
+            btn.set_child(lbl)
             btn.set_halign(Gtk.Align.FILL)
             btn.connect("clicked", lambda _b, c=cmd: (_run(c), gtk_app.quit()))
             box.append(btn)
@@ -109,6 +111,7 @@ def main() -> int:
             lambda _c, kv, _code, _s: (gtk_app.quit(), True)[1] if kv == Gdk.KEY_Escape else False,
         )
         win.add_controller(key_ctrl)
+        attach_popover_autoclose(win, gtk_app)
         win.set_child(box)
         win.present()
 

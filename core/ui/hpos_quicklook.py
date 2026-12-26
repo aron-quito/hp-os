@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hpOS Quick Look — macOS Spacebar instant file previewer for Thunar/Finder."""
+"""hpOS Quick Look v2.0 — macOS Spacebar instant file previewer with temp-dir cleanup."""
 
 from __future__ import annotations
 
@@ -14,12 +14,10 @@ _ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from hpos_common.config import load_config
-
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg"}
 TEXT_EXTS = {
     ".txt", ".md", ".py", ".sh", ".json", ".jsonc", ".yml", ".yaml",
-    ".conf", ".ini", ".css", ".html", ".xml", ".js", ".ts", ".log", ".csv",
+    ".conf", ".ini", ".css", ".html", ".xml", ".js", ".ts", ".log", ".csv", ".lua",
 }
 
 
@@ -37,36 +35,27 @@ def main(argv: list[str] | None = None) -> int:
 
     gi.require_version("Gtk", "4.0")
     from gi.repository import Gdk, Gtk
+    from ui.hpos_ui import build_macos_titlebar, setup_hpos_theme
 
-    cfg = load_config()
-    theme = cfg.get("display", {}).get("theme", "dark")
-    css_file = Path(__file__).resolve().parent / "styles" / f"hpos-{theme}.css"
-
+    tmp_dirs: list[Path] = []
     app = Gtk.Application(application_id="org.hpos.QuickLook")
 
     def on_activate(gtk_app: Gtk.Application) -> None:
-        gtk_settings = Gtk.Settings.get_default()
-        if gtk_settings is not None:
-            gtk_settings.set_property("gtk-application-prefer-dark-theme", theme == "dark")
-
-        if css_file.is_file():
-            provider = Gtk.CssProvider()
-            provider.load_from_path(str(css_file))
-            Gtk.StyleContext.add_provider_for_display(
-                Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER
-            )
+        setup_hpos_theme()
 
         win = Gtk.ApplicationWindow(application=gtk_app, title=f"Vista Rápida — {target.name}")
-        win.set_default_size(760, 500)
-        win.add_css_class("hpos-surface")
+        win.set_default_size(780, 520)
+
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        size_kb = target.stat().st_size / 1024.0
+        outer.append(build_macos_titlebar(win, target.name, f"Vista Rápida • {size_kb:.1f} KB", allow_maximize=True))
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        box.set_margin_top(12); box.set_margin_bottom(12)
-        box.set_margin_start(14); box.set_margin_end(14)
-
-        hdr = Gtk.Label(label=f"{target.name}  ({target.stat().st_size / 1024:.1f} KB)", xalign=0)
-        hdr.add_css_class("hpos-title")
-        box.append(hdr)
+        box.set_vexpand(True)
+        box.set_margin_top(12)
+        box.set_margin_bottom(12)
+        box.set_margin_start(14)
+        box.set_margin_end(14)
 
         suffix = target.suffix.lower()
         mime, _ = mimetypes.guess_type(str(target))
@@ -78,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
             box.append(pic)
         elif suffix == ".pdf" and shutil.which("pdftoppm"):
             tmp_dir = Path(tempfile.mkdtemp(prefix="hpos-ql-"))
+            tmp_dirs.append(tmp_dir)
             out_prefix = tmp_dir / "page"
             try:
                 subprocess.check_call(
@@ -129,11 +119,16 @@ def main(argv: list[str] | None = None) -> int:
             else False,
         )
         win.add_controller(key_ctrl)
-        win.set_child(box)
+        outer.append(box)
+        win.set_child(outer)
         win.present()
 
     app.connect("activate", on_activate)
-    return app.run([])
+    try:
+        return app.run([])
+    finally:
+        for td in tmp_dirs:
+            shutil.rmtree(td, ignore_errors=True)
 
 
 if __name__ == "__main__":

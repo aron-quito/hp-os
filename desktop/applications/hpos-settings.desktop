@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Ajustes de hpOS
-Comment=Batería, App Nap, Trackpad ELAN0709, Pantalla y Red
+Name=Ajustes del Sistema
+Comment=Wi-Fi, Bluetooth, Sonido, Pantalla, Apariencia, Dock y Batería
 Exec=/usr/local/bin/hpos-settings
-Icon=preferences-system
+Icon=hpos-settings
 Categories=Settings;System;
 StartupNotify=false

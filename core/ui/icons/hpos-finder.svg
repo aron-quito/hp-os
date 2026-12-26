@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3db4ff"/>
+      <stop offset="100%" stop-color="#0a6bff"/>
+    </linearGradient>
+    <linearGradient id="half" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eaf6ff"/>
+      <stop offset="100%" stop-color="#c9e6ff"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.38"/>
+      <stop offset="45%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#bg)"/>
+  <path d="M68 6 H94 A28 28 0 0 1 122 34 V94 A28 28 0 0 1 94 122 H60 C55 96 63 82 70 76 H52 C53 48 61 24 68 6 Z" fill="url(#half)"/>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#shine)"/>
+  <rect x="41" y="42" width="7" height="17" rx="3.5" fill="#172334"/>
+  <rect x="81" y="42" width="7" height="17" rx="3.5" fill="#172334"/>
+  <path d="M35 80 C49 97 79 97 93 80" fill="none" stroke="#172334" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M66 10 C60 32 54 54 54 74 H72 C64 84 60 98 64 118" fill="none" stroke="#0c4fa8" stroke-opacity="0.35" stroke-width="3" stroke-linecap="round"/>
+</svg>

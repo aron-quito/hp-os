@@ -57,18 +57,18 @@ hl.config({
         rounding         = 12,
         rounding_power   = 2,
         active_opacity   = 1.0,
-        inactive_opacity = 0.96,
+        inactive_opacity = 1.0,
         shadow = {
             enabled      = true,
-            range        = 14,
+            range        = 16,
             render_power = 3,
-            color        = 0x55000000,
+            color        = 0x66000000,
         },
         blur = {
             enabled  = true,
-            size     = 5,
-            passes   = 1,
-            vibrancy = 0.16,
+            size     = 7,
+            passes   = 2,
+            vibrancy = 0.12,
         },
     },
     dwindle = {
@@ -108,6 +108,8 @@ local mainMod = "SUPER"
 -- Core macOS-inspired hpOS shortcuts (Super acts as Cmd; Ctrl preserved for terminals)
 hl.bind(mainMod .. " + space",  hl.dsp.exec_cmd("/usr/local/bin/hpos-spotlight --toggle"))
 hl.bind(mainMod .. " + D",      hl.dsp.exec_cmd("/usr/local/bin/hpos-spotlight --toggle"))
+hl.bind(mainMod .. " + A",      hl.dsp.exec_cmd("/usr/local/bin/hpos-launchpad"))
+hl.bind(mainMod .. " + Escape", hl.dsp.exec_cmd("/usr/local/bin/hpos-monitor"))
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("/usr/bin/foot"))
 hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("/usr/bin/thunar"))
 hl.bind(mainMod .. " + B",      hl.dsp.exec_cmd("/usr/bin/firefox"))

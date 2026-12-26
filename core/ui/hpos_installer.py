@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import threading
@@ -122,6 +123,7 @@ def build_install_command(
     hostname: str,
     keymap: str,
     timezone: str = "UTC",
+    use_password_stdin: bool = False,
 ) -> list[str]:
     cmd = [
         "sudo",
@@ -133,15 +135,19 @@ def build_install_command(
         disk,
         "--user",
         username,
-        "--password",
-        password,
+    ]
+    if use_password_stdin:
+        cmd.append("--password-stdin")
+    else:
+        cmd.extend(["--password", password])
+    cmd.extend([
         "--hostname",
         hostname,
         "--keymap",
         keymap,
         "--timezone",
         timezone,
-    ]
+    ])
     if mode == "dualboot":
         cmd.extend(["--efi-part", efi_part, "--root-part", root_part])
     return cmd
@@ -151,33 +157,26 @@ def main() -> int:
     import gi
 
     gi.require_version("Gtk", "4.0")
-    from gi.repository import Gdk, GLib, Gtk
+    from gi.repository import GLib, Gtk
+    from ui.hpos_ui import build_macos_titlebar, setup_hpos_theme
 
-    cfg = load_config()
-    theme = cfg.get("display", {}).get("theme", "dark")
-    css_file = Path(__file__).resolve().parent / "styles" / f"hpos-{theme}.css"
     disks, efi_parts = list_storage_devices()
     all_parts = [p for d in disks for p in d.partitions]
 
     app = Gtk.Application(application_id="org.hpos.Installer")
 
     def on_activate(gtk_app: Gtk.Application) -> None:
-        gtk_settings = Gtk.Settings.get_default()
-        if gtk_settings is not None:
-            gtk_settings.set_property("gtk-application-prefer-dark-theme", theme == "dark")
-
-        if css_file.is_file():
-            provider = Gtk.CssProvider()
-            provider.load_from_path(str(css_file))
-            Gtk.StyleContext.add_provider_for_display(
-                Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER
-            )
+        setup_hpos_theme()
 
         win = Gtk.ApplicationWindow(application=gtk_app, title="Instalar hpOS en disco")
-        win.set_default_size(760, 560)
+        win.set_default_size(760, 580)
+
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        outer.append(build_macos_titlebar(win, "Instalar hpOS en disco", "Dual Boot seguro o Disco Completo"))
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        root.set_margin_top(16); root.set_margin_bottom(14)
+        root.set_vexpand(True)
+        root.set_margin_top(14); root.set_margin_bottom(14)
         root.set_margin_start(18); root.set_margin_end(18)
 
         title = Gtk.Label(label="Instalador Gráfico de hpOS", xalign=0)
@@ -278,6 +277,12 @@ def main() -> int:
             if not username or not password:
                 lbl_msg.set_text("Ingresa usuario y contraseña.")
                 return
+            if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", username):
+                lbl_msg.set_text("Usuario inválido (usa minúsculas, números, '_' o '-').")
+                return
+            if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,62}", hostname):
+                lbl_msg.set_text("Hostname inválido (solo letras, números y '-').")
+                return
             if not disks:
                 lbl_msg.set_text("No se detectaron discos.")
                 return
@@ -291,7 +296,10 @@ def main() -> int:
                 lbl_msg.set_text("Dual Boot requiere seleccionar una partición EFI y una partición raíz libre.")
                 return
 
-            cmd = build_install_command(mode, disk_path, efi_path, root_path, username, password, hostname, keymap, timezone)
+            cmd = build_install_command(
+                mode, disk_path, efi_path, root_path, username, password, hostname, keymap, timezone,
+                use_password_stdin=True,
+            )
             btn_install.set_sensitive(False)
             lbl_msg.set_text("Instalando hpOS...")
             progress.pulse()
@@ -300,10 +308,15 @@ def main() -> int:
                 try:
                     proc = subprocess.Popen(
                         cmd,
+                        stdin=subprocess.PIPE,
                         stdout=subprocess.PIPE,
                         stderr=subprocess.STDOUT,
                         text=True,
                     )
+                    if proc.stdin is not None:
+                        proc.stdin.write(password + "\n")
+                        proc.stdin.flush()
+                        proc.stdin.close()
                     assert proc.stdout is not None
                     for line in proc.stdout:
                         GLib.idle_add(lambda l=line: (append_log(l), progress.pulse(), False)[2])
@@ -318,7 +331,8 @@ def main() -> int:
             threading.Thread(target=_worker, daemon=True).start()
 
         btn_install.connect("clicked", on_install)
-        win.set_child(root)
+        outer.append(root)
+        win.set_child(outer)
         win.present()
 
     app.connect("activate", on_activate)

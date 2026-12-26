@@ -5,7 +5,7 @@ After=graphical-session.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/python3 /usr/local/lib/hpos/daemons/hpos_appnapd.py --daemon
+ExecStart=/usr/local/bin/hpos-appnapd --daemon
 Restart=on-failure
 RestartSec=3
 Nice=5

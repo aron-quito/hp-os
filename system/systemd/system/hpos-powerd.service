@@ -5,6 +5,8 @@ Wants=hpos-boot-tune.service
 
 [Service]
 Type=simple
+RuntimeDirectory=hpos
+RuntimeDirectoryMode=0755
 ExecStart=/usr/bin/python3 /usr/local/lib/hpos/daemons/hpos_powerd.py --daemon
 ExecReload=/usr/bin/python3 /usr/local/lib/hpos/daemons/hpos_powerd.py --apply-once
 Restart=on-failure
@@ -12,6 +14,7 @@ RestartSec=3
 Nice=5
 ProtectHome=read-only
 PrivateTmp=yes
+ReadWritePaths=/etc/hpos /sys /run/hpos
 
 [Install]
 WantedBy=multi-user.target

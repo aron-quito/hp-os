@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import configparser
 import json
+import re
 import shlex
 import shutil
 import subprocess
@@ -19,6 +20,31 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 BUILTIN_PROFILES_DIR = Path(__file__).resolve().parent / "profiles"
+
+NATIVE_HPOS_APP_IDS = {
+    "foot",
+    "thunar",
+    "imv",
+    "zathura",
+    "org.pwmt.zathura",
+    "file-roller",
+}
+
+CLUTTER_APP_IDS = {
+    "xfce4-about",
+    "thunar-bulk-rename",
+    "thunar-settings",
+    "foot-server",
+    "footclient",
+    "bssh",
+    "bvnc",
+    "avahi-discover",
+    "qv4l2",
+    "qvidcap",
+    "lstopo",
+    "uuctl",
+    "cmake-gui",
+}
 
 
 def get_user_profiles_dir() -> Path:
@@ -158,6 +184,11 @@ def analyze_app(
 ) -> DesktopApp:
     """Classify a DesktopApp as optimized, optimizable, or unoptimized with reasons."""
     app.toolkit = detect_toolkit(app.exec_cmd, app.app_id, app.categories)
+    if app.app_id.startswith("hpos-") or app.app_id in NATIVE_HPOS_APP_IDS:
+        app.profile_id = "hpos-native"
+        app.status = "optimized"
+        app.reasons = ["App nativa optimizada hpOS"]
+        return app
     profile = _match_profile(app, profiles)
     reasons: list[str] = []
 
@@ -207,6 +238,7 @@ def scan_apps(
     app_dirs: list[Path] | None = None,
     profiles: dict[str, dict[str, Any]] | None = None,
     include_hidden: bool = False,
+    filter_clutter: bool = False,
 ) -> list[DesktopApp]:
     """Scan desktop entries (user overrides shadow system entries)."""
     dirs = app_dirs or get_default_app_dirs()
@@ -227,6 +259,8 @@ def scan_apps(
             if parsed is None:
                 continue
             if parsed.no_display and not include_hidden:
+                continue
+            if filter_clutter and parsed.app_id in CLUTTER_APP_IDS:
                 continue
             by_id[parsed.app_id] = analyze_app(parsed, prof)
 
@@ -297,7 +331,8 @@ def _build_optimized_exec(exec_cmd: str, profile: dict[str, Any]) -> str:
     existing = set(base_tokens)
     extra_flags = [f for f in flags if f not in existing]
     env_prefix = [f"{k}={shlex.quote(str(v))}" for k, v in env_vars.items()]
-    unit_prefix = f"hpos-app-{profile['id']}"
+    safe_id = re.sub(r"[^a-zA-Z0-9._-]", "-", str(profile["id"])).strip("-") or "app"
+    unit_prefix = f"hpos-app-{safe_id}"
 
     parts = [
         "env",

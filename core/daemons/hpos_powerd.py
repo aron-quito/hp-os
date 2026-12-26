@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
-"""hpOS Dynamic Power Governor (hpos-powerd) for Intel i3-10110U (HP 15-dw1xxx)."""
+"""hpOS Dynamic Power Governor (hpos-powerd) for Intel i3-10110U (HP 15-dw1xxx).
+
+Includes a strict allowlisted UNIX socket IPC bridge (/run/hpos/powerd.sock) so unprivileged
+desktop UI controls can safely request real RAPL PL1/PL2 + HWP EPP + Turbo switches from root.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import signal
+import socket
 import sys
+import threading
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-# Ensure core/ is importable whether run from repo or /usr/local/lib/hpos
 _ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
@@ -25,6 +31,12 @@ from hpos_common.hardware import (
     read_zram_status,
 )
 from hpos_common.hyprland import HyprlandClient
+
+VALID_MODES = ("auto", "eco", "balanced", "performance")
+SHARED_RUNTIME_DIR = Path("/run/hpos")
+POWERD_SOCKET_PATH = SHARED_RUNTIME_DIR / "powerd.sock"
+SHARED_STATUS_PATH = SHARED_RUNTIME_DIR / "power-status.json"
+SYSTEM_MODE_FILE = Path("/etc/hpos/active-mode.json")
 
 
 @dataclass(frozen=True)
@@ -96,6 +108,37 @@ PROFILES: dict[str, PowerProfile] = {
 }
 
 
+def _is_root() -> bool:
+    return hasattr(os, "geteuid") and os.geteuid() == 0
+
+
+def save_system_mode(mode: str, mode_file: Path = SYSTEM_MODE_FILE) -> bool:
+    norm = (mode or "").strip().lower()
+    if norm not in VALID_MODES:
+        return False
+    try:
+        mode_file.parent.mkdir(parents=True, exist_ok=True)
+        tmp = mode_file.with_suffix(".json.tmp")
+        tmp.write_text(
+            json.dumps({"mode": norm, "updated_at": time.time()}, indent=2) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        tmp.replace(mode_file)
+        return True
+    except OSError:
+        return False
+
+
+def load_system_mode(mode_file: Path = SYSTEM_MODE_FILE) -> str | None:
+    try:
+        data = json.loads(mode_file.read_text(encoding="utf-8"))
+        mode = str(data.get("mode", "")).strip().lower()
+        return mode if mode in VALID_MODES else None
+    except (OSError, json.JSONDecodeError, ValueError):
+        return None
+
+
 def resolve_effective_mode(
     configured_mode: str,
     on_ac: bool,
@@ -162,7 +205,12 @@ class PowerGovernor:
     ):
         self.sysfs_root = sysfs_root
         self.hyprland = hyprland or HyprlandClient()
-        self.status_file = status_file or (get_runtime_dir() / "hpos-power-status.json")
+        if status_file is not None:
+            self.status_file = status_file
+        elif _is_root() and SHARED_RUNTIME_DIR.is_dir():
+            self.status_file = SHARED_STATUS_PATH
+        else:
+            self.status_file = get_runtime_dir() / "hpos-power-status.json"
 
     def apply_profile(
         self,
@@ -177,7 +225,6 @@ class PowerGovernor:
         written: list[tuple[str, str]] = []
 
         if not dry_run:
-            # Per-CPU cpufreq governor & HWP EPP
             cpu_root = self.sysfs_root / "devices" / "system" / "cpu"
             for cpu_dir in sorted(cpu_root.glob("cpu[0-9]*")):
                 cpufreq = cpu_dir / "cpufreq"
@@ -186,7 +233,6 @@ class PowerGovernor:
                     cpufreq / "energy_performance_preference", profile.epp, written
                 )
 
-            # Intel P-state turbo & dynamic boost
             pstate = cpu_root / "intel_pstate"
             _write_sysfs(
                 pstate / "no_turbo", "1" if profile.no_turbo else "0", written
@@ -197,7 +243,6 @@ class PowerGovernor:
                 written,
             )
 
-            # Intel RAPL package power limits (micro-watts)
             rapl = self.sysfs_root / "class" / "powercap" / "intel-rapl:0"
             _write_sysfs(
                 rapl / "constraint_0_power_limit_uw",
@@ -225,8 +270,12 @@ class PowerGovernor:
             self._write_status_snapshot(profile)
         return result
 
-    def get_status(self, config: dict[str, Any] | None = None) -> dict[str, Any]:
-        cfg = config or load_config()
+    def get_status(
+        self,
+        config: dict[str, Any] | None = None,
+        mode_file: Path = SYSTEM_MODE_FILE,
+    ) -> dict[str, Any]:
+        cfg = config if config is not None else load_config()
         power_cfg = cfg.get("power", {})
         bat = read_battery_status(self.sysfs_root)
         cpu = read_cpu_status(self.sysfs_root)
@@ -234,6 +283,11 @@ class PowerGovernor:
         zram = read_zram_status(self.sysfs_root)
 
         configured_mode = str(power_cfg.get("mode", "auto"))
+        if config is None and _is_root():
+            sys_mode = load_system_mode(mode_file)
+            if sys_mode is not None:
+                configured_mode = sys_mode
+
         effective_mode = resolve_effective_mode(
             configured_mode=configured_mode,
             on_ac=bat.on_ac,
@@ -263,11 +317,69 @@ class PowerGovernor:
                 "appnap_freeze_sec": profile.appnap_freeze_sec,
                 "updated_at": time.time(),
             }
-            self.status_file.write_text(
+            tmp = self.status_file.with_suffix(".json.tmp")
+            tmp.write_text(
                 json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n"
             )
+            tmp.replace(self.status_file)
         except OSError:
             pass
+
+
+def handle_ipc_request(
+    raw_line: str,
+    governor: PowerGovernor,
+    mode_file: Path = SYSTEM_MODE_FILE,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Strict allowlisted IPC handler for hpos-powerd (zero shell execution)."""
+    try:
+        payload = json.loads(raw_line)
+    except (json.JSONDecodeError, TypeError):
+        return {"ok": False, "error": "invalid_json"}
+    if not isinstance(payload, dict):
+        return {"ok": False, "error": "invalid_payload"}
+
+    action = payload.get("action")
+    if action == "ping":
+        return {"ok": True, "status": "alive"}
+    if action == "set_mode":
+        mode = str(payload.get("mode", "")).strip().lower()
+        if mode not in VALID_MODES:
+            return {"ok": False, "error": "invalid_mode"}
+        if not dry_run:
+            save_system_mode(mode, mode_file=mode_file)
+        bat = read_battery_status(governor.sysfs_root)
+        effective = resolve_effective_mode(mode, bat.on_ac, bat.capacity_pct)
+        governor.apply_profile(effective, dry_run=dry_run, apply_hyprland=False)
+        return {"ok": True, "configured_mode": mode, "active_mode": effective}
+    return {"ok": False, "error": "unknown_action"}
+
+
+def send_powerd_mode(
+    mode: str,
+    socket_path: Path = POWERD_SOCKET_PATH,
+    timeout: float = 1.5,
+) -> tuple[bool, str]:
+    """Send an allowlisted mode switch request to the root hpos-powerd UNIX socket."""
+    norm = (mode or "").strip().lower()
+    if norm not in VALID_MODES:
+        return False, f"Modo inválido: {mode}"
+    if not socket_path.exists() or not hasattr(socket, "AF_UNIX"):
+        return False, "hpos-powerd socket no disponible"
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+            sock.settimeout(timeout)
+            sock.connect(str(socket_path))
+            req = json.dumps({"action": "set_mode", "mode": norm}) + "\n"
+            sock.sendall(req.encode("utf-8"))
+            resp_raw = sock.recv(4096).decode("utf-8", errors="replace").strip()
+            resp = json.loads(resp_raw) if resp_raw else {}
+            if resp.get("ok"):
+                return True, str(resp.get("active_mode", norm))
+            return False, str(resp.get("error", "rejected"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return False, str(exc)
 
 
 def format_waybar_payload(battery: dict[str, Any], mode: str) -> dict[str, Any]:
@@ -331,15 +443,49 @@ def _run_daemon(governor: PowerGovernor, interval_sec: int = 15) -> int:
     if hasattr(signal, "SIGHUP"):
         signal.signal(signal.SIGHUP, _handle_reload)
 
+    def _serve_ipc() -> None:
+        nonlocal reload_now
+        if not hasattr(socket, "AF_UNIX"):
+            return
+        try:
+            SHARED_RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
+            if POWERD_SOCKET_PATH.exists():
+                POWERD_SOCKET_PATH.unlink()
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as srv:
+                srv.bind(str(POWERD_SOCKET_PATH))
+                os.chmod(POWERD_SOCKET_PATH, 0o666)
+                srv.settimeout(1.0)
+                srv.listen(4)
+                while not stop:
+                    try:
+                        conn, _ = srv.accept()
+                    except socket.timeout:
+                        continue
+                    except OSError:
+                        break
+                    with conn:
+                        try:
+                            data = conn.recv(512).decode("utf-8", errors="replace").strip()
+                            resp = handle_ipc_request(data, governor)
+                            conn.sendall((json.dumps(resp) + "\n").encode("utf-8"))
+                            if resp.get("ok") and "active_mode" in resp:
+                                reload_now = True
+                        except OSError:
+                            pass
+        except OSError:
+            pass
+
+    if _is_root():
+        threading.Thread(target=_serve_ipc, daemon=True).start()
+
     last_mode: str | None = None
     while not stop:
         status = governor.get_status()
         target_mode = status["active_mode"]
         if target_mode != last_mode or reload_now:
-            governor.apply_profile(target_mode, apply_hyprland=True)
+            governor.apply_profile(target_mode, apply_hyprland=not _is_root())
             last_mode = target_mode
             reload_now = False
-        # Low-wakeup sleep broken into short checks only for responsive shutdown
         slept = 0
         while slept < interval_sec and not stop and not reload_now:
             time.sleep(1)
@@ -354,7 +500,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--mode",
-        choices=["auto", "eco", "balanced", "performance"],
+        choices=list(VALID_MODES),
         help="Set and persist power profile mode",
     )
     parser.add_argument(
@@ -389,7 +535,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.mode:
         cfg = update_user_state("power", {"mode": args.mode})
         status = governor.get_status(cfg)
-        governor.apply_profile(status["active_mode"])
+        if _is_root():
+            save_system_mode(args.mode)
+            governor.apply_profile(status["active_mode"])
+        else:
+            # Apply compositor FX in user session and forward real RAPL/EPP switch to root daemon
+            governor.apply_profile(status["active_mode"], apply_hyprland=True)
+            send_powerd_mode(args.mode)
         if args.json:
             print(json.dumps(status, indent=2, ensure_ascii=False))
         else:
@@ -404,7 +556,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.apply_once:
         status = governor.get_status()
-        governor.apply_profile(status["active_mode"])
+        governor.apply_profile(status["active_mode"], apply_hyprland=not _is_root())
         if args.json:
             print(json.dumps(status, indent=2, ensure_ascii=False))
         return 0

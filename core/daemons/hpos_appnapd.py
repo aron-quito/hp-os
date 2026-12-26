@@ -29,12 +29,48 @@ DEFAULT_EXEMPT_CLASSES = {
     "wezterm",
     "waybar",
     "nwg-dock-hyprland",
+    "thunar",
+    "imv",
+    "zathura",
+    "org.pwmt.zathura",
+    "file-roller",
+    "xdg-desktop-portal-gtk",
+    "polkit-gnome-authentication-agent-1",
     "hpos-spotlight",
     "hpos-settings",
     "hpos-control-center",
     "hpos-quicklook",
+    "hpos-welcome",
+    "hpos-installer",
+    "hpos-dock",
+    "hpos-menu",
+    "hpos-monitor",
+    "hpos-launchpad",
+    "hpos-notifications",
+    "org.hpos.welcome",
+    "org.hpos.spotlight",
+    "org.hpos.settings",
+    "org.hpos.controlcenter",
+    "org.hpos.dock",
+    "org.hpos.menu",
+    "org.hpos.installer",
+    "org.hpos.quicklook",
+    "org.hpos.monitor",
+    "org.hpos.launchpad",
+    "org.hpos.notifications",
     "org.hyprland.polkit",
 }
+
+
+def is_native_hpos_or_system_class(app_class: str, exempt_classes: set[str] | None = None) -> bool:
+    """Return True for native hpOS / system windows that must never nap or emit 'sin optimizar'."""
+    cls = app_class.strip().lower()
+    if not cls:
+        return False
+    if cls.startswith("org.hpos.") or cls.startswith("hpos-"):
+        return True
+    pool = exempt_classes if exempt_classes is not None else DEFAULT_EXEMPT_CLASSES
+    return cls in pool
 
 
 @dataclass
@@ -279,8 +315,7 @@ class AppNapController:
                 self._transition(app, "ACTIVE", "workspace visible")
 
     def is_exempt(self, app: TrackedApp) -> tuple[bool, str]:
-        cls = app.app_class.lower()
-        if cls in self.exempt_classes:
+        if is_native_hpos_or_system_class(app.app_class, self.exempt_classes):
             return True, "system/terminal exempt"
         if app.pid in self.audio_pids:
             return True, "audio active"
@@ -326,7 +361,7 @@ class AppNapController:
 
     def _check_unoptimized_notice(self, app: TrackedApp) -> None:
         cls = app.app_class.lower()
-        if not cls or cls in self.exempt_classes:
+        if not cls or is_native_hpos_or_system_class(cls, self.exempt_classes):
             return
         is_known = cls in self.known_profiles or any(
             p in cls for p in self.known_profiles if len(p) >= 4
@@ -359,12 +394,17 @@ class AppNapController:
 
 
 def _load_power_thresholds() -> tuple[int, int]:
-    status_path = get_runtime_dir() / "hpos-power-status.json"
-    try:
-        data = json.loads(status_path.read_text(encoding="utf-8"))
-        return int(data.get("appnap_throttle_sec", 30)), int(data.get("appnap_freeze_sec", 300))
-    except (OSError, json.JSONDecodeError, ValueError):
-        return 30, 300
+    candidates = [
+        Path("/run/hpos/power-status.json"),
+        get_runtime_dir() / "hpos-power-status.json",
+    ]
+    for status_path in candidates:
+        try:
+            data = json.loads(status_path.read_text(encoding="utf-8"))
+            return int(data.get("appnap_throttle_sec", 30)), int(data.get("appnap_freeze_sec", 300))
+        except (OSError, json.JSONDecodeError, ValueError):
+            continue
+    return 30, 300
 
 
 def _write_snapshot(controller: AppNapController, path: Path) -> None:

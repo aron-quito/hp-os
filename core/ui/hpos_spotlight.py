@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hpOS Spotlight (Super+Space) — instant launcher, safe AST calculator, unit converter & on-demand file search."""
+"""hpOS Spotlight v2.0 (Super+Space) — solid macOS split-pane launcher with icons & live preview."""
 
 from __future__ import annotations
 
@@ -22,10 +22,9 @@ _ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from hpos_common.config import get_runtime_dir, load_config
+from hpos_common.config import get_runtime_dir
 from optimizer.hpos_opt import DesktopApp, scan_apps
 
-# Safe AST operators for Spotlight calculator (NO eval())
 _BIN_OPS: dict[type[ast.operator], Any] = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
@@ -68,23 +67,28 @@ class SpotlightResult:
     badge: str = ""
     payload: str = ""
     score: int = 0
+    icon: str = ""
 
 
-SYSTEM_ACTIONS: list[tuple[str, str, str, str]] = [
-    ("eco", "Modo Ahorro Extremo (Eco)", "Limita CPU a 7W y apaga blur/sombras", "hpos-power --mode eco"),
-    ("balanced", "Modo Equilibrado", "Balance ideal para batería (10W PL1)", "hpos-power --mode balanced"),
-    ("performance", "Modo Rendimiento", "Máxima fluidez en corriente (15W/25W)", "hpos-power --mode performance"),
-    ("settings", "Ajustes de hpOS", "Batería, App Nap, Trackpad y Pantalla", "hpos-settings"),
-    ("control", "Centro de Control", "Controles rápidos de sistema", "hpos-control-center"),
-    ("doctor", "Ejecutar hpOS Doctor", "Auditar batería, i915, PC10 y zram", "foot -e sh -c 'hpos-doctor; read -p \"Enter para cerrar...\" _'"),
-    ("sleep", "Suspender (Safe Sleep)", "Entra en S3 y luego hiberna en 2h", "systemctl suspend-then-hibernate"),
-    ("lock", "Bloquear pantalla", "Bloqueo minimalista hyprlock", "hyprlock"),
-    ("screenshot", "Captura de pantalla (área)", "Guarda selección en el portapapeles", "sh -c 'grim -g \"$(slurp)\" - | wl-copy'"),
-    ("dark mode", "Activar modo oscuro", "Cambia el tema visual de hpOS a oscuro", "python3 /usr/local/lib/hpos/ui/hpos_settings.py --set-theme dark"),
-    ("light mode", "Activar modo claro", "Cambia el tema visual de hpOS a claro", "python3 /usr/local/lib/hpos/ui/hpos_settings.py --set-theme light"),
-    ("wifi", "Ajustes de Red y Wi-Fi", "Incluye modo estabilidad RTL8821CE", "hpos-settings --page network"),
-    ("bluetooth", "Bluetooth", "Gestionar auriculares y dispositivos", "hpos-settings --page network"),
-    ("trackpad", "Trackpad y Gestos ELAN0709", "Configura scroll natural y gestos", "hpos-settings --page trackpad"),
+SYSTEM_ACTIONS: list[tuple[str, str, str, str, str]] = [
+    ("eco", "Modo Ahorro Extremo (Eco)", "Limita CPU a 7W y apaga blur/sombras", "hpos-power --mode eco", "hpos-settings"),
+    ("balanced", "Modo Equilibrado", "Balance ideal para batería (10W PL1)", "hpos-power --mode balanced", "hpos-settings"),
+    ("performance", "Modo Rendimiento", "Máxima fluidez en corriente (15W/25W)", "hpos-power --mode performance", "hpos-settings"),
+    ("monitor", "Monitor de Actividad", "Procesos, RAM, batería y hpOS Doctor", "hpos-monitor", "hpos-monitor"),
+    ("launchpad", "Aplicaciones (Launchpad)", "Cuadrícula visual de todas las apps", "hpos-launchpad", "hpos-launchpad"),
+    ("settings", "Ajustes del Sistema", "Wi-Fi, Bluetooth, Sonido, Apariencia y Energía", "hpos-settings", "hpos-settings"),
+    ("control", "Centro de Control", "Controles rápidos de sistema", "hpos-control-center", "hpos-settings"),
+    ("doctor", "Ejecutar hpOS Doctor", "Auditar batería, i915, PC10 y zram", "foot -e sh -c 'hpos-doctor; read -p \"Enter para cerrar...\" _'", "hpos-monitor"),
+    ("sleep", "Suspender (Safe Sleep)", "Entra en S3 y luego hiberna en 2h", "systemctl suspend-then-hibernate", "hpos-welcome"),
+    ("lock", "Bloquear pantalla", "Bloqueo minimalista hyprlock", "hyprlock", "hpos-welcome"),
+    ("screenshot", "Captura de pantalla (área)", "Guarda selección en el portapapeles", "sh -c 'grim -g \"$(slurp)\" - | wl-copy'", "hpos-spotlight"),
+    ("dark mode", "Activar modo oscuro", "Cambia el tema visual de hpOS a oscuro", "hpos-settings --set-theme dark", "hpos-settings"),
+    ("light mode", "Activar modo claro", "Cambia el tema visual de hpOS a claro", "hpos-settings --set-theme light", "hpos-settings"),
+    ("wifi", "Ajustes de Wi-Fi", "Escaneo, conexión y modo RTL8821CE", "hpos-settings --page wifi", "hpos-settings"),
+    ("bluetooth", "Bluetooth", "Emparejar auriculares y dispositivos", "hpos-settings --page bluetooth", "hpos-settings"),
+    ("sound", "Sonido y Audio", "Salidas, micrófono y volumen PipeWire", "hpos-settings --page sound", "hpos-settings"),
+    ("appearance", "Apariencia y Fondos", "Tema, color de énfasis y wallpaper", "hpos-settings --page appearance", "hpos-settings"),
+    ("trackpad", "Trackpad y Teclado", "Scroll natural, gestos y distribución", "hpos-settings --page input", "hpos-settings"),
 ]
 
 
@@ -161,7 +165,6 @@ def _fuzzy_score(query: str, text: str) -> int:
         return 85
     if q in t:
         return 65
-    # Subsequence match
     idx = 0
     for ch in t:
         if idx < len(q) and ch == q[idx]:
@@ -180,11 +183,11 @@ class SpotlightEngine:
     @property
     def apps(self) -> list[DesktopApp]:
         if self._apps is None:
-            self._apps = scan_apps()
+            self._apps = scan_apps(filter_clutter=True)
         return self._apps
 
     def refresh_apps(self) -> None:
-        self._apps = scan_apps()
+        self._apps = scan_apps(filter_clutter=True)
 
     def search(self, query: str, limit: int = 9, include_files: bool = False) -> list[SpotlightResult]:
         q = query.strip()
@@ -197,36 +200,36 @@ class SpotlightEngine:
                     continue
                 seen_titles.add(app.name.lower())
                 results.append(self._app_to_result(app, score=50))
-            if "ajustes de hpos" not in seen_titles:
+            if "monitor de actividad" not in seen_titles:
                 results.append(
-                    SpotlightResult("action", "Ajustes de hpOS", "Batería, App Nap, Trackpad y Pantalla", "SYS", "hpos-settings", 40)
+                    SpotlightResult("action", "Monitor de Actividad", "Procesos, RAM, batería y hpOS Doctor", "SYS", "hpos-monitor", 42, "hpos-monitor")
+                )
+            if "ajustes del sistema" not in seen_titles and "ajustes de hpos" not in seen_titles:
+                results.append(
+                    SpotlightResult("action", "Ajustes del Sistema", "Wi-Fi, Bluetooth, Sonido, Apariencia y Energía", "SYS", "hpos-settings", 40, "hpos-settings")
                 )
             return results[:limit]
 
-        # Web explicit prefix
         if q.startswith("?"):
             term = q[1:].strip()
             if term:
                 url = "https://duckduckgo.com/?q=" + urllib.parse.quote_plus(term)
                 return [
-                    SpotlightResult("web", f"Buscar en la web: {term}", "Abrir en Firefox (hpOS Tuned)", "WEB", f"firefox {shlex.quote(url)}", 100)
+                    SpotlightResult("web", f"Buscar en la web: {term}", "Abrir en Firefox (hpOS Tuned)", "WEB", f"firefox {shlex.quote(url)}", 100, "firefox")
                 ]
 
-        # Calculator
         calc_out = safe_calc(q)
         if calc_out is not None:
             results.append(
-                SpotlightResult("calc", f"= {calc_out}", f"Copiar resultado de '{q}'", "CALC", calc_out, 120)
+                SpotlightResult("calc", f"= {calc_out}", f"Copiar resultado de '{q}'", "CALC", calc_out, 120, "hpos-spotlight")
             )
 
-        # Unit converter
         unit_out = convert_units(q)
         if unit_out is not None:
             results.append(
-                SpotlightResult("unit", unit_out, f"Conversión: {q}", "UNIT", unit_out, 115)
+                SpotlightResult("unit", unit_out, f"Conversión: {q}", "UNIT", unit_out, 115, "hpos-spotlight")
             )
 
-        # Optimize shortcut
         if q.lower().startswith("optimize "):
             target = q[9:].strip()
             if target:
@@ -238,22 +241,20 @@ class SpotlightEngine:
                         "OPT",
                         f"hpos-opt optimize {shlex.quote(target)}",
                         110,
+                        "hpos-settings",
                     )
                 )
 
-        # System actions
-        for key, title, subtitle, cmd in SYSTEM_ACTIONS:
+        for key, title, subtitle, cmd, icon in SYSTEM_ACTIONS:
             sc = max(_fuzzy_score(q, key), _fuzzy_score(q, title))
             if sc > 0:
-                results.append(SpotlightResult("action", title, subtitle, "ACCIÓN", cmd, sc + 10))
+                results.append(SpotlightResult("action", title, subtitle, "ACCIÓN", cmd, sc + 10, icon))
 
-        # Applications with optimization status badge
         for app in self.apps:
             sc = max(_fuzzy_score(q, app.name), _fuzzy_score(q, app.app_id))
             if sc > 0:
                 results.append(self._app_to_result(app, score=sc))
 
-        # Optional on-demand file search via fd (never runs a daemon)
         if include_files and len(q) >= 3:
             for file_res in self._search_files_on_demand(q, max_items=3):
                 results.append(file_res)
@@ -262,15 +263,21 @@ class SpotlightEngine:
         if not results:
             url = "https://duckduckgo.com/?q=" + urllib.parse.quote_plus(q)
             results.append(
-                SpotlightResult("web", f"Buscar '{q}' en la web", "Firefox (hpOS Tuned)", "WEB", f"firefox {shlex.quote(url)}", 10)
+                SpotlightResult("web", f"Buscar '{q}' en la web", "Firefox (hpOS Tuned)", "WEB", f"firefox {shlex.quote(url)}", 10, "firefox")
             )
         return results[:limit]
 
     def _app_to_result(self, app: DesktopApp, score: int) -> SpotlightResult:
-        badge = "⚡ hpOS" if app.status == "optimized" else ("🔧 Opt" if app.status == "optimizable" else "⚠ Std")
+        if app.status == "optimized":
+            badge = "hpOS"
+        elif app.status == "optimizable":
+            badge = "Opt"
+        else:
+            badge = ""
         sub = app.comment or ("; ".join(app.reasons) if app.reasons else app.toolkit)
         exec_clean = re.sub(r"\s+%[a-zA-Z]", "", app.exec_cmd).strip()
-        return SpotlightResult("app", app.name, sub, badge, exec_clean, score)
+        icon_key = app.app_id if app.app_id.startswith("hpos-") or app.app_id in ("thunar", "foot") else (app.icon or app.app_id)
+        return SpotlightResult("app", app.name, sub, badge, exec_clean, score, icon_key)
 
     def _search_files_on_demand(self, query: str, max_items: int = 3) -> list[SpotlightResult]:
         if not shutil.which("fd"):
@@ -289,7 +296,7 @@ class SpotlightEngine:
             p = Path(line.strip())
             if p.exists():
                 items.append(
-                    SpotlightResult("file", p.name, str(p.parent), "ARCHIVO", f"xdg-open {shlex.quote(str(p))}", 35)
+                    SpotlightResult("file", p.name, str(p.parent), "ARCHIVO", f"xdg-open {shlex.quote(str(p))}", 35, "text-x-generic")
                 )
         return items
 
@@ -332,6 +339,7 @@ def _launch_gtk(daemon_mode: bool = False) -> int:
 
     gi.require_version("Gtk", "4.0")
     from gi.repository import Gdk, GLib, Gtk
+    from ui.hpos_ui import load_app_icon, setup_hpos_theme
 
     try:
         gi.require_version("Gtk4LayerShell", "1.0")
@@ -341,10 +349,6 @@ def _launch_gtk(daemon_mode: bool = False) -> int:
         has_layer_shell = False
 
     engine = SpotlightEngine()
-    cfg = load_config()
-    theme = cfg.get("display", {}).get("theme", "dark")
-    css_file = Path(__file__).resolve().parent / "styles" / f"hpos-{theme}.css"
-
     app = Gtk.Application(application_id="org.hpos.Spotlight")
     win_ref: dict[str, Any] = {}
 
@@ -353,24 +357,16 @@ def _launch_gtk(daemon_mode: bool = False) -> int:
             win = win_ref["win"]
             win.set_visible(not win.is_visible())
             if win.is_visible():
+                setup_hpos_theme()
                 engine.refresh_apps()
                 win_ref["entry"].set_text("")
                 win_ref["entry"].grab_focus()
             return
 
-        gtk_settings = Gtk.Settings.get_default()
-        if gtk_settings is not None:
-            gtk_settings.set_property("gtk-application-prefer-dark-theme", theme == "dark")
-
-        if css_file.is_file():
-            provider = Gtk.CssProvider()
-            provider.load_from_path(str(css_file))
-            Gtk.StyleContext.add_provider_for_display(
-                Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER
-            )
+        setup_hpos_theme()
 
         win = Gtk.ApplicationWindow(application=gtk_app, title="hpOS Spotlight")
-        win.set_default_size(620, 390)
+        win.set_default_size(680, 410)
         win.set_decorated(False)
         win.set_resizable(False)
         win.add_css_class("hpos-surface")
@@ -383,30 +379,95 @@ def _launch_gtk(daemon_mode: bool = False) -> int:
             except Exception:
                 pass
 
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        box.set_margin_top(10)
-        box.set_margin_bottom(10)
-        box.set_margin_start(12)
-        box.set_margin_end(12)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
 
+        # Top Search Bar
+        search_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        search_bar.set_margin_top(10)
+        search_bar.set_margin_bottom(8)
+        search_bar.set_margin_start(14)
+        search_bar.set_margin_end(14)
+        search_icon = load_app_icon("hpos-spotlight", size=24)
         entry = Gtk.Entry()
         entry.set_placeholder_text("Spotlight — apps, = cálculo, unidades, acciones...")
         entry.add_css_class("hpos-spotlight-entry")
-        box.append(entry)
+        entry.set_hexpand(True)
+        esc_hint = Gtk.Label(label="Esc")
+        esc_hint.add_css_class("hpos-subtitle")
+        search_bar.append(search_icon)
+        search_bar.append(entry)
+        search_bar.append(esc_hint)
+        root.append(search_bar)
+        root.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
 
-        sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
-        box.append(sep)
+        # Split Content: Results Left + Live Preview Right
+        split = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        split.set_vexpand(True)
 
         listbox = Gtk.ListBox()
         listbox.add_css_class("hpos-spotlight-list")
         scrolled = Gtk.ScrolledWindow()
-        scrolled.add_css_class("hpos-spotlight-scroll")
+        scrolled.set_size_request(400, -1)
         scrolled.set_vexpand(True)
+        scrolled.set_margin_top(6)
+        scrolled.set_margin_bottom(8)
+        scrolled.set_margin_start(8)
+        scrolled.set_margin_end(6)
         scrolled.set_child(listbox)
-        box.append(scrolled)
-        win.set_child(box)
+
+        preview = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        preview.add_css_class("hpos-spotlight-preview")
+        preview.set_size_request(260, -1)
+        preview.set_hexpand(True)
+        preview.set_valign(Gtk.Align.FILL)
+        preview.set_halign(Gtk.Align.FILL)
+
+        split.append(scrolled)
+        split.append(preview)
+        root.append(split)
+        win.set_child(root)
 
         current_results: list[SpotlightResult] = []
+
+        def update_preview(item: SpotlightResult | None) -> None:
+            while (ch := preview.get_first_child()) is not None:
+                preview.remove(ch)
+            if item is None:
+                return
+            spacer_top = Gtk.Box()
+            spacer_top.set_vexpand(True)
+            preview.append(spacer_top)
+
+            if item.kind in ("calc", "unit"):
+                big = Gtk.Label(label=item.title, wrap=True)
+                big.add_css_class("hpos-giant-value")
+                preview.append(big)
+                sub = Gtk.Label(label=item.subtitle, wrap=True)
+                sub.add_css_class("hpos-subtitle")
+                preview.append(sub)
+            else:
+                ico = load_app_icon(item.icon or "application-x-executable", size=64)
+                ico.set_halign(Gtk.Align.CENTER)
+                preview.append(ico)
+                lbl_t = Gtk.Label(label=item.title, wrap=True)
+                lbl_t.add_css_class("hpos-title")
+                preview.append(lbl_t)
+                lbl_s = Gtk.Label(label=item.subtitle, wrap=True)
+                lbl_s.add_css_class("hpos-subtitle")
+                preview.append(lbl_s)
+
+            if item.badge:
+                b_lbl = Gtk.Label(label=item.badge)
+                b_lbl.add_css_class("hpos-status-ok" if item.badge == "hpOS" else "hpos-status-info")
+                preview.append(b_lbl)
+
+            spacer_bot = Gtk.Box()
+            spacer_bot.set_vexpand(True)
+            preview.append(spacer_bot)
+
+            hint = Gtk.Label(label="Enter para copiar" if item.kind in ("calc", "unit") else "Enter para abrir")
+            hint.add_css_class("hpos-subtitle")
+            preview.append(hint)
 
         def populate(query: str) -> None:
             nonlocal current_results
@@ -415,21 +476,32 @@ def _launch_gtk(daemon_mode: bool = False) -> int:
             current_results = engine.search(query, include_files=len(query.strip()) >= 3)
             for item in current_results:
                 row_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+                ico = load_app_icon(item.icon or "application-x-executable", size=24)
+                row_box.append(ico)
                 text_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
                 text_box.set_hexpand(True)
                 lbl_t = Gtk.Label(label=item.title, xalign=0)
+                lbl_t.set_ellipsize(3)
                 lbl_s = Gtk.Label(label=item.subtitle, xalign=0)
                 lbl_s.add_css_class("hpos-subtitle")
+                lbl_s.set_ellipsize(3)
                 text_box.append(lbl_t)
                 text_box.append(lbl_s)
                 row_box.append(text_box)
                 if item.badge:
                     badge = Gtk.Label(label=item.badge)
-                    badge.add_css_class("hpos-badge-ok" if "hpOS" in item.badge else "hpos-subtitle")
+                    badge.add_css_class("hpos-status-ok" if item.badge == "hpOS" else "hpos-subtitle")
                     row_box.append(badge)
                 listbox.append(row_box)
             if current_results:
                 listbox.select_row(listbox.get_row_at_index(0))
+                update_preview(current_results[0])
+            else:
+                update_preview(None)
+
+        def on_row_sel(_lb: Any, row: Any) -> None:
+            if row is not None and 0 <= row.get_index() < len(current_results):
+                update_preview(current_results[row.get_index()])
 
         def run_selected() -> None:
             row = listbox.get_selected_row()
@@ -442,6 +514,7 @@ def _launch_gtk(daemon_mode: bool = False) -> int:
 
         entry.connect("changed", lambda e: populate(e.get_text()))
         entry.connect("activate", lambda _e: run_selected())
+        listbox.connect("row-selected", on_row_sel)
         listbox.connect("row-activated", lambda _lb, _r: run_selected())
 
         key_ctrl = Gtk.EventControllerKey()
@@ -482,6 +555,7 @@ def _launch_gtk(daemon_mode: bool = False) -> int:
             def _serve() -> None:
                 with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as srv:
                     srv.bind(str(sock_path))
+                    os.chmod(sock_path, 0o600)
                     srv.listen(4)
                     while True:
                         conn, _ = srv.accept()
@@ -496,7 +570,7 @@ def _launch_gtk(daemon_mode: bool = False) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="hpos-spotlight", description="hpOS Spotlight Launcher")
+    parser = argparse.ArgumentParser(prog="hpos-spotlight", description="hpOS Spotlight Launcher v2.0")
     parser.add_argument("--daemon", action="store_true", help="Run resident Spotlight daemon")
     parser.add_argument("--toggle", action="store_true", help="Toggle running Spotlight window")
     parser.add_argument("--query", help="Run a headless CLI search and print results")

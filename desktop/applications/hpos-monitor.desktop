@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Monitor de Actividad
+Comment=Procesos, memoria zram, batería y diagnóstico hpOS Doctor
+Exec=/usr/local/bin/hpos-monitor
+Icon=hpos-monitor
+Categories=System;Monitor;
+StartupNotify=false

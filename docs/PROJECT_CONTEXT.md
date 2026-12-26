@@ -3,8 +3,8 @@
 Documento de referencia y traspaso (*handoff*) con todo el contexto técnico, decisiones de arquitectura, perfil real de hardware, historial de depuración (`v1.0` → `v1.2`), estado actual y guía para continuar el desarrollo desde una **MacBook Air** junto a la **HP Laptop 15-dw1xxx**.
 
 - **Repositorio GitHub:** https://github.com/aron-quito/hp-os (`main`)
-- **Versión de código actual:** **hpOS v1.3** (especificación formal en [`docs/REQUIREMENTS.md`](REQUIREMENTS.md))
-- **Último commit ISO verificado:** `1312e10` (**hpOS v1.2**)
+- **Versión de código actual:** **hpOS v2.0** (especificación formal en [`docs/REQUIREMENTS.md`](REQUIREMENTS.md))
+- **Último commit ISO verificado:** `701789e` (**hpOS v1.3**, `run 52021175613`)
 - **Última actualización de este documento:** 2026-12-26
 
 ---
@@ -133,6 +133,38 @@ El usuario busca que hpOS dure como una MacBook Air. Evaluación técnica realis
   - `hpos-installer` + `hpos-install-disk`: soporte `--timezone` y selector de zona horaria.
   - Paquetes `core`/`extra` añadidos: `gammastep`, `powertop`, `openssh`, `imv`, `zathura`, `zathura-pdf-mupdf`.
 - **Suite de pruebas:** añadido `tests/test_hpos_v13.py` cubriendo conectividad, temas, OSD, dock, formateadores, zona horaria y regresiones.
+
+### v2.0 — Overhaul completo estilo macOS Sequoia (paneles ricos, iconos squircle, 0 transparencias fantasma)
+- **Corrección de bugs de las capturas v1.3:**
+  - `hpos_appnapd.py`: `is_native_hpos_or_system_class()` exime `org.hpos.*`, `hpos-*`, `thunar`, `imv`, `zathura`, eliminando el spam de `"sin optimizar"`.
+  - `hpos_opt.py`: apps nativas marcadas como `optimized` (`hpos-native`) + `filter_clutter=True` para ocultar basura XFCE (`About Xfce`, `Bulk Rename`).
+  - `hpos_doctor.py`: fallback a `/proc/cmdline` y `/etc/modprobe.d/10-hpos-i915.conf` cuando `/sys/module/i915/parameters/*` devuelve `PermissionError` sin `sudo`.
+  - **Cero transparencia fantasma:** `inactive_opacity = 1.0` en `hyprland.lua` + fondos sólidos opacos (`#1c1d22` / `#f4f5f8`) en `hpos-dark.css` y `hpos-light.css` (solo Dock y Waybar usan cristal translúcido).
+- **Identidad visual macOS Sequoia:**
+  - 8 iconos SVG squircle propios en `core/ui/icons/` (Finder, Launchpad, Terminal, Spotlight, Ajustes, Monitor, Instalar, Guía).
+  - Kit compartido `core/ui/hpos_ui.py` (titlebars con semáforo rojo/amarillo/verde arrastrables, secciones agrupadas inset, carga de iconos full-color, acentos dinámicos).
+  - 6 presets de fondo de pantalla nativos `1366×768` en `hpos_wallpaper.py` + 6 colores de énfasis en `theme.py`.
+- **Nuevos servicios desacoplados y testeables:**
+  - `core/hpos_common/audio.py` (PipeWire/WirePlumber + MPRIS `playerctl`).
+  - `core/hpos_common/system_info.py` (RAM, procesos, discos, zona horaria, historial `makoctl`).
+  - Ampliado `core/hpos_common/connectivity.py` (`forget_wifi`, `list_network_interfaces`, `get_wifi_details`, `scan_bluetooth_discover`, `remove_bluetooth`).
+- **Apps nuevas y reconstruidas:**
+  - **`hpos-settings` (12 paneles):** Wi-Fi, Bluetooth, Red, Sonido, Pantalla, Apariencia y Fondo, Escritorio y Dock, Batería y Energía, App Nap y Apps, Trackpad y Teclado, Almacenamiento y Fecha, Acerca de esta HP + Doctor visual.
+  - **`hpos-monitor` (`Super+Esc`):** Monitor de Actividad (CPU/RAM/Batería/App Nap, lista de procesos con *Forzar salida* y Doctor visual).
+  - **`hpos-launchpad` (`Super+A`):** Cuadrícula visual de aplicaciones estilo Launchpad.
+  - **`hpos-notifications` (clic en reloj):** Calendario, No Molestar, widget de Batería/RAM e historial de notificaciones.
+  - **`hpos-spotlight`:** Panel dividido con iconos a color y vista previa en vivo (respuesta gigante para cálculo/unidades).
+  - **`hpos-control-center`:** Layout macOS de 2 columnas + reproductor multimedia (`playerctl`) + Captura/Bloquear + Monitor.
+  - **`hpos-dock`:** Iconos squircle a color en dos secciones con separador de cristal y etiquetas configurables.
+  - **`hpos-welcome`:** Onboarding moderno con pills segmentadas y personalización rápida.
+
+### v2.0.1 — Auditoría de seguridad, arquitectura root↔usuario y hot-reload en vivo
+- **Energía real root↔usuario (`hpos-powerd`):** añadido socket UNIX estrictamente validado `/run/hpos/powerd.sock` (`RuntimeDirectory=hpos` en `hpos-powerd.service`) y `/run/hpos/power-status.json` compartido con `hpos-appnapd`. Ahora pulsar `Eco/Bal/Perf` en UI cambia realmente `RAPL PL1/PL2`, `HWP EPP` y `no_turbo`.
+- **Seguridad y Safe Sleep (`hpos-install-disk` + `hpos-installer`):** validación regex estricta, `--password-stdin` (sin contraseñas en `ps`), `arch-chroot` con heredoc `'CHROOT_EOF'` (cero inyección), `chpasswd` por stdin, hook `resume` + `mkinitcpio -P` (hibernación Safe Sleep funcional), `systemd-timesyncd.service` y `fstrim.timer`.
+- **Higiene de daemons y sockets:** `hpos-spotlight.service` usa wrapper `/usr/local/bin/hpos-spotlight` (`LD_PRELOAD` garantizado), socket Spotlight restringido a `0o600`, `start-shell.sh` evita duplicar daemons, `hpos-opt` sanea nombres de unidad systemd, `hpos-quicklook` limpia temporales PDF.
+- **Popovers estilo macOS:** toggle al volver a clicar, exclusión mutua (`menu` / `control-center` / `notifications`) y auto-cierre al clicar fuera (`claim_popover`, `release_popover`, `attach_popover_autoclose` en `hpos_ui.py`).
+- **Desarrollo *in-OS* sin reconstruir ISO:** añadido `hpos-reload` (`core/tools/hpos_reload.py`) para sincronizar `core/` + `desktop/` y recargar Hyprland/Waybar/Mako/Dock/Spotlight en <2 s (local o vía SSH desde MacBook Air).
+- **Suite de auditoría:** añadido `tests/test_hpos_audit.py`.
 
 ---
 

@@ -45,6 +45,50 @@ def _read_text(path: Path) -> str | None:
         return None
 
 
+def _read_text_with_perm(path: Path) -> tuple[str | None, bool]:
+    try:
+        return path.read_text(encoding="utf-8").strip(), False
+    except PermissionError:
+        return None, True
+    except OSError:
+        return None, False
+
+
+def _parse_i915_from_cmdline(cmdline: str) -> dict[str, str]:
+    found: dict[str, str] = {}
+    for tok in cmdline.split():
+        for key, short in (
+            ("i915.enable_fbc=", "fbc"),
+            ("i915.enable_psr=", "psr"),
+            ("i915.enable_dc=", "dc"),
+            ("i915.enable_guc=", "guc"),
+        ):
+            if tok.startswith(key):
+                found[short] = tok[len(key):].strip()
+    return found
+
+
+def _parse_i915_from_modprobe(path: Path) -> dict[str, str]:
+    text = _read_text(path)
+    if not text:
+        return {}
+    found: dict[str, str] = {}
+    for line in text.splitlines():
+        clean = line.strip()
+        if clean.startswith("#") or "i915" not in clean:
+            continue
+        for tok in clean.split():
+            for key, short in (
+                ("enable_fbc=", "fbc"),
+                ("enable_psr=", "psr"),
+                ("enable_dc=", "dc"),
+                ("enable_guc=", "guc"),
+            ):
+                if tok.startswith(key):
+                    found[short] = tok[len(key):].strip()
+    return found
+
+
 def _run_cmd(args: list[str], timeout: int = 3) -> str | None:
     if not shutil.which(args[0]):
         return None
@@ -149,20 +193,34 @@ def run_audit(
             )
         )
 
-    # 4. Intel i915 power flags
+    # 4. Intel i915 power flags (falls back to /proc/cmdline & modprobe when sysfs is root-only)
     i915_params = sysfs_root / "module" / "i915" / "parameters"
     if i915_params.is_dir():
-        fbc = _read_text(i915_params / "enable_fbc")
-        psr = _read_text(i915_params / "enable_psr")
-        dc = _read_text(i915_params / "enable_dc")
-        guc = _read_text(i915_params / "enable_guc")
+        fbc, fbc_perm = _read_text_with_perm(i915_params / "enable_fbc")
+        psr, psr_perm = _read_text_with_perm(i915_params / "enable_psr")
+        dc, dc_perm = _read_text_with_perm(i915_params / "enable_dc")
+        guc, guc_perm = _read_text_with_perm(i915_params / "enable_guc")
+        source_tag = ""
+        if (fbc is None and fbc_perm) or (psr is None and psr_perm) or (dc is None and dc_perm) or (guc is None and guc_perm):
+            cmdline_text = _read_text(proc_root / "cmdline") or ""
+            fallback = _parse_i915_from_cmdline(cmdline_text)
+            if fallback:
+                source_tag = " (cmdline)"
+            else:
+                fallback = _parse_i915_from_modprobe(Path("/etc/modprobe.d/10-hpos-i915.conf"))
+                if fallback:
+                    source_tag = " (modprobe)"
+            fbc = fbc if fbc is not None else fallback.get("fbc")
+            psr = psr if psr is not None else fallback.get("psr")
+            dc = dc if dc is not None else fallback.get("dc")
+            guc = guc if guc is not None else fallback.get("guc")
         ok = fbc == "1" and dc in ("1", "2")
         checks.append(
             CheckResult(
                 "i915",
                 "Intel UHD i915 (FBC/PSR/DC/GuC)",
                 "ok" if ok else "warn",
-                f"fbc={fbc} psr={psr} dc={dc} guc={guc}",
+                f"fbc={fbc} psr={psr} dc={dc} guc={guc}{source_tag}",
                 "Configurado en /etc/modprobe.d/10-hpos-i915.conf",
             )
         )

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2c313c"/>
+      <stop offset="100%" stop-color="#14171d"/>
+    </linearGradient>
+    <linearGradient id="pulse" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#30d158"/>
+      <stop offset="55%" stop-color="#64d2ff"/>
+      <stop offset="100%" stop-color="#30d158"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#bg)"/>
+  <g stroke="#ffffff" stroke-opacity="0.09" stroke-width="2">
+    <line x1="20" y1="38" x2="108" y2="38"/>
+    <line x1="20" y1="64" x2="108" y2="64"/>
+    <line x1="20" y1="90" x2="108" y2="90"/>
+    <line x1="42" y1="22" x2="42" y2="106"/>
+    <line x1="64" y1="22" x2="64" y2="106"/>
+    <line x1="86" y1="22" x2="86" y2="106"/>
+  </g>
+  <path d="M18 68 H38 L48 34 L62 94 L75 50 L84 68 H110" fill="none" stroke="url(#pulse)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

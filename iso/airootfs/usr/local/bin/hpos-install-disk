@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# hpOS Disk Installer — Interactive CLI & --non-interactive backend for hpos-installer
-# Supports both Dual Boot (preserving Windows 11 EFI) and Full Disk (GPT + Btrfs zstd:1 + 4GB Safe Sleep).
+# hpOS Disk Installer — Hardened CLI & --non-interactive backend for hpos-installer
+# Supports Dual Boot (preserving Windows 11 EFI) and Full Disk (GPT + Btrfs zstd:1 + Safe Sleep).
 
 if [[ "${EUID}" -ne 0 ]]; then
   echo "Error: ejecuta con sudo: sudo hpos-install-disk" >&2
@@ -16,6 +16,7 @@ EFI_PART=""
 ROOT_PART=""
 NEW_USER=""
 NEW_PASS=""
+PASS_STDIN=0
 HOSTNAME="hpOS"
 KEYMAP="es"
 TIMEZONE="UTC"
@@ -29,12 +30,17 @@ while [[ $# -gt 0 ]]; do
     --root-part) ROOT_PART="${2:-}"; shift 2 ;;
     --user) NEW_USER="${2:-}"; shift 2 ;;
     --password) NEW_PASS="${2:-}"; shift 2 ;;
+    --password-stdin) PASS_STDIN=1; shift ;;
     --hostname) HOSTNAME="${2:-hpOS}"; shift 2 ;;
     --keymap) KEYMAP="${2:-es}"; shift 2 ;;
     --timezone) TIMEZONE="${2:-UTC}"; shift 2 ;;
     *) echo "Opción desconocida: $1" >&2; exit 1 ;;
   esac
 done
+
+if [[ "${PASS_STDIN}" -eq 1 ]]; then
+  IFS= read -r NEW_PASS || true
+fi
 
 if [[ "${NON_INTERACTIVE}" -eq 0 ]]; then
   echo "=== Instalador de hpOS a disco (HP Laptop 15-dw1xxx) ==="
@@ -54,6 +60,8 @@ if [[ "${NON_INTERACTIVE}" -eq 0 ]]; then
   echo ""
   read -rp "Nombre del equipo (hostname) [hpOS]: " HOST_IN
   HOSTNAME="${HOST_IN:-hpOS}"
+  read -rp "Zona horaria [UTC]: " TZ_IN
+  TIMEZONE="${TZ_IN:-UTC}"
   echo ""
   echo "ADVERTENCIA: se formateará ${ROOT_PART:-$DISK}."
   read -rp "Escribe 'SI BORRAR' para confirmar: " CONFIRM
@@ -61,6 +69,32 @@ if [[ "${NON_INTERACTIVE}" -eq 0 ]]; then
     echo "Instalación cancelada."
     exit 0
   fi
+fi
+
+# Strict input validation to eliminate injection or invalid system names
+if [[ ! "${MODE}" =~ ^(full|dualboot)$ ]]; then
+  echo "Error: modo inválido (${MODE}). Usa 'full' o 'dualboot'." >&2
+  exit 1
+fi
+if [[ ! "${NEW_USER}" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]; then
+  echo "Error: nombre de usuario inválido (${NEW_USER}). Usa minúsculas, números, '_' o '-'." >&2
+  exit 1
+fi
+if [[ -z "${NEW_PASS}" ]]; then
+  echo "Error: la contraseña no puede estar vacía." >&2
+  exit 1
+fi
+if [[ ! "${HOSTNAME}" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{0,62}$ ]]; then
+  echo "Error: hostname inválido (${HOSTNAME})." >&2
+  exit 1
+fi
+if [[ ! "${KEYMAP}" =~ ^[a-zA-Z0-9_-]{1,20}$ ]]; then
+  echo "Error: keymap inválido (${KEYMAP})." >&2
+  exit 1
+fi
+if [[ ! "${TIMEZONE}" =~ ^[A-Za-z0-9_/+.-]{1,64}$ ]] || [[ "${TIMEZONE}" == *".."* ]]; then
+  echo "Error: zona horaria inválida (${TIMEZONE})." >&2
+  exit 1
 fi
 
 if [[ "${MODE}" == "full" ]]; then
@@ -115,29 +149,47 @@ pacstrap -K /mnt base sudo "${PKGS[@]}"
 genfstab -U /mnt >> /mnt/etc/fstab
 echo "/swap/swapfile none swap defaults,pri=10 0 0" >> /mnt/etc/fstab
 
-echo "[5/6] Configurando sistema, usuario, bootloader systemd-boot y hpOS..."
+echo "[5/6] Configurando sistema, Safe Sleep resume, bootloader systemd-boot y hpOS..."
 cp -r /opt/hpos /mnt/opt/hpos
 ROOT_UUID="$(blkid -s UUID -o value "${ROOT_PART}")"
 RESUME_OFFSET="$(btrfs inspect-internal map-swapfile -r /mnt/swap/swapfile)"
 CMDLINE="$(tr -d '\n' < /opt/hpos/system/kernel/cmdline-hp-15-dw1xxx.conf)"
 
-arch-chroot /mnt /bin/bash -euo pipefail -c "
-  TZ_PATH='/usr/share/zoneinfo/${TIMEZONE}'
-  if [[ -f \"\${TZ_PATH}\" ]]; then
-    ln -sf \"\${TZ_PATH}\" /etc/localtime
+arch-chroot /mnt /usr/bin/env \
+  HPOS_USER="${NEW_USER}" \
+  HPOS_HOST="${HOSTNAME}" \
+  HPOS_KEYMAP="${KEYMAP}" \
+  HPOS_TZ="${TIMEZONE}" \
+  HPOS_ROOT_UUID="${ROOT_UUID}" \
+  HPOS_RESUME_OFFSET="${RESUME_OFFSET}" \
+  HPOS_CMDLINE="${CMDLINE}" \
+  /bin/bash -euo pipefail <<'CHROOT_EOF'
+  TZ_PATH="/usr/share/zoneinfo/${HPOS_TZ}"
+  if [[ -f "${TZ_PATH}" ]]; then
+    ln -sf "${TZ_PATH}" /etc/localtime
   else
     ln -sf /usr/share/zoneinfo/UTC /etc/localtime
   fi
   hwclock --systohc
-  echo 'es_ES.UTF-8 UTF-8' >> /etc/locale.gen
-  echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen
+
+  sed -i 's/^#es_ES.UTF-8 UTF-8/es_ES.UTF-8 UTF-8/' /etc/locale.gen
+  sed -i 's/^#en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen
+  grep -q '^es_ES.UTF-8 UTF-8' /etc/locale.gen || echo 'es_ES.UTF-8 UTF-8' >> /etc/locale.gen
+  grep -q '^en_US.UTF-8 UTF-8' /etc/locale.gen || echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen
   locale-gen
   echo 'LANG=es_ES.UTF-8' > /etc/locale.conf
-  echo 'KEYMAP=${KEYMAP}' > /etc/vconsole.conf
-  echo '${HOSTNAME}' > /etc/hostname
-  useradd -m -G wheel,video,audio,input,network -s /bin/bash '${NEW_USER}'
-  echo '${NEW_USER}:${NEW_PASS}' | chpasswd
+  printf 'KEYMAP=%s\n' "${HPOS_KEYMAP}" > /etc/vconsole.conf
+  printf '%s\n' "${HPOS_HOST}" > /etc/hostname
+
+  useradd -m -G wheel,video,audio,input,network -s /bin/bash "${HPOS_USER}"
   sed -i 's/^# %wheel ALL=(ALL:ALL) ALL/%wheel ALL=(ALL:ALL) ALL/' /etc/sudoers
+
+  # Add 'resume' hook to mkinitcpio.conf so Safe Sleep hibernation resumes reliably
+  if [[ -f /etc/mkinitcpio.conf ]] && ! grep -qE '^HOOKS=.*\bresume\b' /etc/mkinitcpio.conf; then
+    sed -i 's/\bfilesystems\b/filesystems resume/' /etc/mkinitcpio.conf
+  fi
+  mkinitcpio -P
+
   bootctl install || true
   cat > /boot/loader/loader.conf <<EOF
 timeout 3
@@ -149,10 +201,15 @@ title   hpOS (HP Laptop 15-dw1xxx)
 linux   /vmlinuz-linux
 initrd  /intel-ucode.img
 initrd  /initramfs-linux.img
-options root=UUID=${ROOT_UUID} rootflags=subvol=@ rw resume=UUID=${ROOT_UUID} resume_offset=${RESUME_OFFSET} ${CMDLINE}
+options root=UUID=${HPOS_ROOT_UUID} rootflags=subvol=@ rw resume=UUID=${HPOS_ROOT_UUID} resume_offset=${HPOS_RESUME_OFFSET} ${HPOS_CMDLINE}
 EOF
-  bash /opt/hpos/installer/install-hpos.sh --user '${NEW_USER}' --skip-packages
-"
+
+  systemctl enable systemd-timesyncd.service fstrim.timer || true
+  bash /opt/hpos/installer/install-hpos.sh --user "${HPOS_USER}" --skip-packages
+CHROOT_EOF
+
+# Set password safely via stdin (no shell interpolation, handles special characters cleanly)
+printf '%s:%s\n' "${NEW_USER}" "${NEW_PASS}" | arch-chroot /mnt chpasswd
 
 echo "[6/6] Finalizando..."
 umount -R /mnt

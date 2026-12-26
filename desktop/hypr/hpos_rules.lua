@@ -10,7 +10,29 @@ hl.window_rule({
     match  = { class = "org\\.hpos\\.Settings" },
     float  = true,
     center = true,
-    size   = "840 520",
+    size   = "940 580",
+})
+
+hl.window_rule({
+    name   = "hpos-monitor-float",
+    match  = { class = "org\\.hpos\\.Monitor" },
+    float  = true,
+    center = true,
+    size   = "860 540",
+})
+
+hl.window_rule({
+    name   = "hpos-launchpad-float",
+    match  = { class = "org\\.hpos\\.Launchpad" },
+    float  = true,
+    center = true,
+    size   = "860 520",
+})
+
+hl.window_rule({
+    name  = "hpos-notifications-float",
+    match = { class = "org\\.hpos\\.Notifications" },
+    float = true,
 })
 
 hl.window_rule({
@@ -26,7 +48,7 @@ hl.window_rule({
     match  = { class = "org\\.hpos\\.Welcome" },
     float  = true,
     center = true,
-    size   = "820 520",
+    size   = "780 500",
 })
 
 hl.window_rule({

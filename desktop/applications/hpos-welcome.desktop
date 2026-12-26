@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Guía de hpOS
-Comment=Bienvenida, gestos del trackpad y atajos de teclado
+Comment=Bienvenida, atajos estilo macOS y configuración rápida
 Exec=/usr/local/bin/hpos-welcome
-Icon=help-about
-Categories=Utility;Documentation;
+Icon=hpos-welcome
+Categories=System;Documentation;
 StartupNotify=false

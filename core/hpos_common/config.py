@@ -54,8 +54,18 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "display": {
         "animation_preset": "fluid",  # fluid | snappy | battery
         "theme": "dark",  # dark | light
+        "accent": "blue",  # blue | purple | pink | orange | green | graphite
+        "wallpaper": "sequoia",  # sequoia | sonoma | ventura | monterey | graphite | dawn
         "night_shift": False,
+        "night_shift_temp": 4000,
         "psr_enabled": True,
+    },
+    "dock": {
+        "icon_size": 38,
+        "show_labels": False,
+    },
+    "keyboard": {
+        "layout": "es,us",
     },
     "network": {
         "wifi_power_mode": "efficiency",  # efficiency | stability
