@@ -91,4 +91,4 @@ sudo ./installer/install-hpos.sh --user "$USER"
 3. **Tecla `Super` como `Cmd` sin romper la terminal**: los atajos de sistema usan `Super` (`Super+Space`, `Super+Q`, `Super+E`, `Super+,`), preservando `Ctrl+C`/`Ctrl+Z` intactos en `foot` y editores.
 4. **Honestidad sobre apps de terceros**: hpOS nunca finge que cualquier binario funciona igual de bien; cuando detecta una app sin perfil o corriendo bajo XWayland, avisa una sola vez y ofrece optimizarla o exportarla para Antigravity.
 
-Consulta [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/HARDWARE_HP_15_DW1XXX.md](docs/HARDWARE_HP_15_DW1XXX.md) y [docs/ANTIGRAVITY_OPTIMIZATION.md](docs/ANTIGRAVITY_OPTIMIZATION.md) para todos los detalles técnicos.
+Consulta [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) (resumen completo de decisiones, hardware, historial `v1.0`–`v1.2` y traspaso a MacBook Air), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/HARDWARE_HP_15_DW1XXX.md](docs/HARDWARE_HP_15_DW1XXX.md) y [docs/ANTIGRAVITY_OPTIMIZATION.md](docs/ANTIGRAVITY_OPTIMIZATION.md) para todos los detalles técnicos.
