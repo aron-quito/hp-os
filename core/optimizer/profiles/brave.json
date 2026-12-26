@@ -1,0 +1,21 @@
+{
+  "id": "brave",
+  "name": "Brave Browser",
+  "toolkit": "chromium",
+  "wm_classes": ["brave-browser", "Brave-browser"],
+  "desktop_ids": ["brave-browser.desktop", "brave.desktop"],
+  "wayland_native": true,
+  "env": {
+    "LIBVA_DRIVER_NAME": "iHD"
+  },
+  "flags": [
+    "--ozone-platform=wayland",
+    "--enable-features=UseOzonePlatform,VaapiVideoDecodeLinuxGL,VaapiIgnoreDriverChecks",
+    "--disable-features=Vulkan"
+  ],
+  "appnap": {
+    "enabled": true,
+    "allow_freeze": true
+  },
+  "notes": "Wayland nativo + VA-API Intel. Recomienda activar Memory Saver en brave://settings/system."
+}

@@ -1,0 +1,21 @@
+{
+  "id": "spotify",
+  "name": "Spotify",
+  "toolkit": "electron",
+  "wm_classes": ["spotify", "Spotify"],
+  "desktop_ids": ["spotify.desktop"],
+  "wayland_native": true,
+  "env": {
+    "ELECTRON_OZONE_PLATFORM_HINT": "wayland",
+    "LIBVA_DRIVER_NAME": "iHD"
+  },
+  "flags": [
+    "--enable-features=UseOzonePlatform",
+    "--ozone-platform=wayland"
+  ],
+  "appnap": {
+    "enabled": true,
+    "allow_freeze": false
+  },
+  "notes": "Cliente Spotify en Wayland; exento automáticamente mientras reproduce audio vía PipeWire."
+}

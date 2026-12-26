@@ -1,0 +1,86 @@
+# hpOS Official Arch Linux Package List (core & extra only — zero AUR dependencies)
+# Target hardware: HP Laptop 15-dw1xxx (i3-10110U, Intel UHD 8086:9B41, RTL8821CE, ELAN0709)
+
+# Base system & kernel tuning
+intel-ucode
+linux
+linux-firmware
+btrfs-progs
+dosfstools
+efibootmgr
+zram-generator
+tlp
+thermald
+ethtool
+upower
+acpi
+lm_sensors
+
+# Graphics & Intel Comet Lake-U hardware video acceleration (VA-API iHD)
+mesa
+vulkan-intel
+intel-media-driver
+libva-utils
+
+# Networking & Bluetooth
+networkmanager
+bluez
+bluez-utils
+iwd
+
+# PipeWire low-power audio
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+
+# Wayland compositor & macOS-inspired lightweight shell
+hyprland
+hyprlock
+hypridle
+waybar
+nwg-dock-hyprland
+mako
+foot
+greetd
+greetd-tuigreet
+polkit-gnome
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+qt6-wayland
+qt5-wayland
+
+# Finder-like file manager & Quick Look helpers
+thunar
+thunar-archive-plugin
+thunar-volman
+gvfs
+tumbler
+file-roller
+poppler
+ffmpeg
+
+# Native hpOS GTK4 UI dependencies
+python
+python-gobject
+gtk4
+gtk4-layer-shell
+libadwaita
+libnotify
+
+# Utilities & tuned default apps
+brightnessctl
+playerctl
+grim
+slurp
+wl-clipboard
+fd
+firefox
+mpv
+jq
+
+# Crisp macOS-inspired fonts
+inter-font
+ttf-jetbrains-mono-nerd
+noto-fonts
+noto-fonts-emoji

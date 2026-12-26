@@ -1,0 +1,23 @@
+/* hpOS — Compact Safari/macOS-inspired Firefox chrome tuned for 1366x768 */
+:root {
+  --tab-min-height: 28px !important;
+  --toolbarbutton-border-radius: 7px !important;
+}
+
+#TabsToolbar {
+  background-color: rgba(28, 28, 32, 0.96) !important;
+}
+
+#nav-bar {
+  background-color: rgba(34, 34, 38, 0.96) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+#urlbar-background {
+  border-radius: 8px !important;
+}
+
+.tabbrowser-tab .tab-background {
+  border-radius: 7px !important;
+  margin-block: 3px !important;
+}

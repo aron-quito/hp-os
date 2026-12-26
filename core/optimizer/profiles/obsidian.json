@@ -1,0 +1,22 @@
+{
+  "id": "obsidian",
+  "name": "Obsidian",
+  "toolkit": "electron",
+  "wm_classes": ["obsidian", "Obsidian"],
+  "desktop_ids": ["obsidian.desktop"],
+  "wayland_native": true,
+  "env": {
+    "ELECTRON_OZONE_PLATFORM_HINT": "wayland",
+    "LIBVA_DRIVER_NAME": "iHD"
+  },
+  "flags": [
+    "--enable-features=UseOzonePlatform",
+    "--ozone-platform=wayland",
+    "--enable-gpu-rasterization"
+  ],
+  "appnap": {
+    "enabled": true,
+    "allow_freeze": true
+  },
+  "notes": "Notas fluidas en Wayland nativo con App Nap agresivo al pasar a segundo plano."
+}

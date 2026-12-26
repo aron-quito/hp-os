@@ -1,0 +1,26 @@
+{
+  "policies": {
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisablePocket": true,
+    "DontCheckDefaultBrowser": true,
+    "HardwareAcceleration": true,
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "OfferToSaveLogins": false,
+    "Preferences": {
+      "media.av1.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "media.ffmpeg.vaapi.enabled": {
+        "Value": true,
+        "Status": "default"
+      },
+      "browser.tabs.unloadOnLowMemory": {
+        "Value": true,
+        "Status": "default"
+      }
+    }
+  }
+}

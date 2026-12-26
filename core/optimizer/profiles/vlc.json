@@ -1,0 +1,20 @@
+{
+  "id": "vlc",
+  "name": "VLC Media Player",
+  "toolkit": "qt",
+  "wm_classes": ["vlc", "Vlc"],
+  "desktop_ids": ["vlc.desktop"],
+  "wayland_native": true,
+  "env": {
+    "QT_QPA_PLATFORM": "wayland;xcb",
+    "LIBVA_DRIVER_NAME": "iHD"
+  },
+  "flags": [
+    "--avcodec-hw=vaapi"
+  ],
+  "appnap": {
+    "enabled": false,
+    "allow_freeze": false
+  },
+  "notes": "Fuerza Qt en Wayland y aceleración VA-API en reproducción de video."
+}

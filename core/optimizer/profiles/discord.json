@@ -1,0 +1,21 @@
+{
+  "id": "discord",
+  "name": "Discord",
+  "toolkit": "electron",
+  "wm_classes": ["discord", "Discord"],
+  "desktop_ids": ["discord.desktop"],
+  "wayland_native": true,
+  "env": {
+    "ELECTRON_OZONE_PLATFORM_HINT": "wayland",
+    "LIBVA_DRIVER_NAME": "iHD"
+  },
+  "flags": [
+    "--enable-features=UseOzonePlatform,WebRTCPipeWireCapturer",
+    "--ozone-platform=wayland"
+  ],
+  "appnap": {
+    "enabled": true,
+    "allow_freeze": true
+  },
+  "notes": "Wayland + PipeWire screen share. Se exime automáticamente durante llamadas de voz."
+}

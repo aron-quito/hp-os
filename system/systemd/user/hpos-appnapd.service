@@ -1,0 +1,14 @@
+[Unit]
+Description=hpOS App Nap Daemon (macOS-style background cgroup v2 throttling)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/lib/hpos/daemons/hpos_appnapd.py --daemon
+Restart=on-failure
+RestartSec=3
+Nice=5
+
+[Install]
+WantedBy=graphical-session.target

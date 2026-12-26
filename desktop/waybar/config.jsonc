@@ -1,0 +1,84 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 26,
+  "spacing": 6,
+  "margin-top": 0,
+  "margin-left": 0,
+  "margin-right": 0,
+  "modules-left": [
+    "custom/hpos",
+    "hyprland/window",
+    "hyprland/workspaces"
+  ],
+  "modules-center": [
+    "clock"
+  ],
+  "modules-right": [
+    "custom/power",
+    "network",
+    "bluetooth",
+    "pulseaudio",
+    "custom/spotlight",
+    "custom/control"
+  ],
+  "custom/hpos": {
+    "format": " hpOS",
+    "tooltip": "Ajustes del Sistema hpOS",
+    "on-click": "hpos-settings --page about"
+  },
+  "hyprland/window": {
+    "max-length": 28,
+    "separate-outputs": true
+  },
+  "hyprland/workspaces": {
+    "format": "{icon}",
+    "format-icons": {
+      "active": "●",
+      "default": "○"
+    },
+    "on-click": "activate"
+  },
+  "clock": {
+    "format": "{:%a %d %b  %H:%M}",
+    "tooltip-format": "{:%A, %d de %B de %Y}"
+  },
+  "custom/power": {
+    "exec": "hpos-power --waybar",
+    "return-type": "json",
+    "interval": 10,
+    "on-click": "hpos-settings --page battery"
+  },
+  "network": {
+    "format-wifi": "󰖩",
+    "format-ethernet": "󰈀",
+    "format-disconnected": "󰖪",
+    "tooltip-format-wifi": "{essid} ({signalStrength}%)",
+    "on-click": "hpos-settings --page network"
+  },
+  "bluetooth": {
+    "format": "󰂯",
+    "format-disabled": "󰂲",
+    "format-connected": "󰂱",
+    "tooltip-format": "{controller_alias}\t{status}",
+    "on-click": "hpos-settings --page network"
+  },
+  "pulseaudio": {
+    "format": "{icon} {volume}%",
+    "format-muted": "󰝟",
+    "format-icons": {
+      "default": ["󰕿", "󰖀", "󰕾"]
+    },
+    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+  },
+  "custom/spotlight": {
+    "format": "󰍉",
+    "tooltip": "Spotlight (Super+Space)",
+    "on-click": "hpos-spotlight --toggle"
+  },
+  "custom/control": {
+    "format": "󰒓",
+    "tooltip": "Centro de Control",
+    "on-click": "hpos-control-center"
+  }
+}

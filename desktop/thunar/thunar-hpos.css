@@ -1,0 +1,15 @@
+/* hpOS — Finder-inspired minimalist Thunar styling */
+window.thunar {
+  background-color: #1c1c20;
+  color: #f5f5f7;
+}
+
+.thunar .sidebar {
+  background-color: rgba(255, 255, 255, 0.04);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.thunar toolbar {
+  background-color: rgba(28, 28, 32, 0.90);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}

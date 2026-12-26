@@ -1,0 +1,22 @@
+{
+  "id": "code",
+  "name": "Visual Studio Code",
+  "toolkit": "electron",
+  "wm_classes": ["code", "Code", "code-oss"],
+  "desktop_ids": ["code.desktop", "code-oss.desktop"],
+  "wayland_native": true,
+  "env": {
+    "ELECTRON_OZONE_PLATFORM_HINT": "wayland",
+    "LIBVA_DRIVER_NAME": "iHD"
+  },
+  "flags": [
+    "--ozone-platform-hint=auto",
+    "--enable-features=UseOzonePlatform,WaylandWindowDecorations",
+    "--enable-gpu-rasterization"
+  ],
+  "appnap": {
+    "enabled": true,
+    "allow_freeze": false
+  },
+  "notes": "Electron en Wayland nativo sin bordes XWayland. No congela el cgroup para preservar builds/terminals integrados."
+}

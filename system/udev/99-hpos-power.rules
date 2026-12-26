@@ -1,0 +1,22 @@
+# hpOS — Hardware Runtime PM & Power Supply Event Rules (HP Laptop 15-dw1xxx)
+
+# Enable PCI runtime PM for devices except USB/HID controllers where needed
+ACTION=="add", SUBSYSTEM=="pci", TEST=="power/control", ATTR{power/control}="auto"
+
+# Keep ELAN0709 I2C Precision Touchpad responsive (never sluggish on first touch)
+ACTION=="add", SUBSYSTEM=="i2c", ATTR{name}=="*ELAN0709*", TEST=="power/control", ATTR{power/control}="on"
+ACTION=="add", SUBSYSTEM=="i2c", ATTR{name}=="*ELAN0709*", TEST=="power/wakeup", ATTR{power/wakeup}="enabled"
+
+# Enable USB autosuspend for webcam (13d3:56c9) and general non-HID USB devices
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="13d3", ATTR{idProduct}=="56c9", TEST=="power/control", ATTR{power/control}="auto"
+ACTION=="add", SUBSYSTEM=="usb", ATTR{bInterfaceClass}=="03", TEST=="power/control", ATTR{power/control}="on"
+
+# Disable Wake-on-LAN on Realtek PCIe GbE (10ec:8168) to cut standby/idle draw
+ACTION=="add", SUBSYSTEM=="net", ENV{ID_VENDOR_ID}=="0x10ec", ENV{ID_MODEL_ID}=="0x8168", RUN+="/usr/bin/ethtool -s %k wol d"
+ACTION=="add", SUBSYSTEM=="net", ATTRS{vendor}=="0x10ec", ATTRS{device}=="0x8168", RUN+="/usr/bin/ethtool -s %k wol d"
+
+# Ensure NVMe APST latency tolerance stays enabled
+ACTION=="add", SUBSYSTEM=="nvme", TEST=="power/pm_qos_latency_tolerance_us", ATTR{power/pm_qos_latency_tolerance_us}="10000"
+
+# Notify hpos-powerd immediately when AC adapter is plugged or unplugged
+ACTION=="change", SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_TYPE}=="Mains", RUN+="/usr/bin/systemctl --no-block reload-or-restart hpos-powerd.service"

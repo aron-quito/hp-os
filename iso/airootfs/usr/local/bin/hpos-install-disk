@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# hpOS Interactive Disk Installer (GPT/UEFI + Btrfs zstd:1 + 4GB Safe Sleep swapfile)
+# Intended to be run from the hpOS Live ISO on HP Laptop 15-dw1xxx.
+
+if [[ "${EUID}" -ne 0 ]]; then
+  echo "Error: ejecuta con sudo: sudo hpos-install-disk" >&2
+  exit 1
+fi
+
+echo "=== Instalador de hpOS a disco (HP Laptop 15-dw1xxx) ==="
+echo "Discos disponibles:"
+lsblk -d -o NAME,SIZE,MODEL,TYPE | grep disk
+echo ""
+read -rp "Disco destino (ej. /dev/nvme0n1): " DISK
+if [[ ! -b "${DISK}" ]]; then
+  echo "Error: ${DISK} no es un dispositivo de bloque válido." >&2
+  exit 1
+fi
+
+read -rp "Nombre de usuario para hpOS: " NEW_USER
+read -rsp "Contraseña para ${NEW_USER}: " NEW_PASS
+echo ""
+read -rp "Nombre del equipo (hostname) [hpOS]: " HOSTNAME
+HOSTNAME="${HOSTNAME:-hpOS}"
+
+echo ""
+echo "ADVERTENCIA: se borrarán TODOS los datos en ${DISK}."
+read -rp "Escribe 'SI BORRAR' para confirmar: " CONFIRM
+if [[ "${CONFIRM}" != "SI BORRAR" ]]; then
+  echo "Instalación cancelada."
+  exit 0
+fi
+
+# Partition naming (nvme uses p1/p2)
+if [[ "${DISK}" == *"nvme"* ]] || [[ "${DISK}" == *"mmcblk"* ]]; then
+  EFI_PART="${DISK}p1"
+  ROOT_PART="${DISK}p2"
+else
+  EFI_PART="${DISK}1"
+  ROOT_PART="${DISK}2"
+fi
+
+echo "[1/6] Particionando ${DISK} (GPT: 512M EFI + resto Btrfs)..."
+parted -s "${DISK}" mklabel gpt
+parted -s "${DISK}" mkpart ESP fat32 1MiB 513MiB
+parted -s "${DISK}" set 1 esp on
+parted -s "${DISK}" mkpart root btrfs 513MiB 100%
+
+mkfs.fat -F32 -n HPOS_EFI "${EFI_PART}"
+mkfs.btrfs -f -L hpOS "${ROOT_PART}"
+
+echo "[2/6] Creando subvolúmenes Btrfs (@, @home, @snapshots)..."
+mount "${ROOT_PART}" /mnt
+btrfs subvolume create /mnt/@
+btrfs subvolume create /mnt/@home
+btrfs subvolume create /mnt/@snapshots
+umount /mnt
+
+MOUNT_OPTS="noatime,compress=zstd:1,ssd,space_cache=v2"
+mount -o "subvol=@,${MOUNT_OPTS}" "${ROOT_PART}" /mnt
+mkdir -p /mnt/boot /mnt/home /mnt/.snapshots /mnt/swap
+mount -o "subvol=@home,${MOUNT_OPTS}" "${ROOT_PART}" /mnt/home
+mount -o "subvol=@snapshots,${MOUNT_OPTS}" "${ROOT_PART}" /mnt/.snapshots
+mount "${EFI_PART}" /mnt/boot
+
+echo "[3/6] Creando swapfile de 4 GB para Safe Sleep (hibernación)..."
+btrfs filesystem mkswapfile --size 4g --uuid clear /mnt/swap/swapfile
+chmod 600 /mnt/swap/swapfile
+
+echo "[4/6] Instalando sistema base Arch + paquetes hpOS..."
+mapfile -t PKGS < <(grep -Ev '^\s*(#|$)' /opt/hpos/installer/packages.txt)
+pacstrap -K /mnt base sudo "${PKGS[@]}"
+genfstab -U /mnt >> /mnt/etc/fstab
+echo "/swap/swapfile none swap defaults,pri=10 0 0" >> /mnt/etc/fstab
+
+echo "[5/6] Configurando sistema, usuario, bootloader systemd-boot y hpOS..."
+cp -r /opt/hpos /mnt/opt/hpos
+ROOT_UUID="$(blkid -s UUID -o value "${ROOT_PART}")"
+RESUME_OFFSET="$(btrfs inspect-internal map-swapfile -r /mnt/swap/swapfile)"
+CMDLINE="$(tr -d '\n' < /opt/hpos/system/kernel/cmdline-hp-15-dw1xxx.conf)"
+
+arch-chroot /mnt /bin/bash -euo pipefail -c "
+  ln -sf /usr/share/zoneinfo/UTC /etc/localtime
+  hwclock --systohc
+  echo 'es_ES.UTF-8 UTF-8' >> /etc/locale.gen
+  echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen
+  locale-gen
+  echo 'LANG=es_ES.UTF-8' > /etc/locale.conf
+  echo '${HOSTNAME}' > /etc/hostname
+  useradd -m -G wheel,video,audio,input,network -s /bin/bash '${NEW_USER}'
+  echo '${NEW_USER}:${NEW_PASS}' | chpasswd
+  sed -i 's/^# %wheel ALL=(ALL:ALL) ALL/%wheel ALL=(ALL:ALL) ALL/' /etc/sudoers
+  bootctl install
+  cat > /boot/loader/loader.conf <<EOF
+timeout 2
+default hpos.conf
+editor no
+EOF
+  cat > /boot/loader/entries/hpos.conf <<EOF
+title   hpOS (HP Laptop 15-dw1xxx)
+linux   /vmlinuz-linux
+initrd  /intel-ucode.img
+initrd  /initramfs-linux.img
+options root=UUID=${ROOT_UUID} rootflags=subvol=@ rw resume=UUID=${ROOT_UUID} resume_offset=${RESUME_OFFSET} ${CMDLINE}
+EOF
+  bash /opt/hpos/installer/install-hpos.sh --user '${NEW_USER}' --skip-packages
+"
+
+echo "[6/6] Finalizando..."
+umount -R /mnt
+echo "✓ hpOS instalado en ${DISK}. Retira el USB y reinicia."

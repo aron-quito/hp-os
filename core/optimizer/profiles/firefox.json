@@ -1,0 +1,19 @@
+{
+  "id": "firefox",
+  "name": "Firefox (hpOS Tuned)",
+  "toolkit": "gecko",
+  "wm_classes": ["firefox", "Firefox"],
+  "desktop_ids": ["firefox.desktop"],
+  "wayland_native": true,
+  "env": {
+    "MOZ_ENABLE_WAYLAND": "1",
+    "MOZ_USE_XINPUT2": "1",
+    "LIBVA_DRIVER_NAME": "iHD"
+  },
+  "flags": [],
+  "appnap": {
+    "enabled": true,
+    "allow_freeze": true
+  },
+  "notes": "Wayland nativo + VA-API Intel iHD + WebRender + AV1 desactivado (i3-10110U sin decode AV1 HW) + auto-descarga de pestañas."
+}

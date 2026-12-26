@@ -1,0 +1,20 @@
+[Unit]
+Description=hpOS Boot-Time Kernel, MGLRU, and Hardware Power Tuning (HP 15-dw1xxx)
+After=local-fs.target systemd-udev-settle.service
+Wants=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Enable Multi-Gen LRU (MGLRU) for macOS-like smart page reclamation on 4 GB RAM
+ExecStart=/usr/bin/sh -c 'test -w /sys/kernel/mm/lru_gen/enabled && echo 7 > /sys/kernel/mm/lru_gen/enabled || true'
+ExecStart=/usr/bin/sh -c 'test -w /sys/kernel/mm/lru_gen/min_ttl_ms && echo 1000 > /sys/kernel/mm/lru_gen/min_ttl_ms || true'
+# Ensure S3 deep sleep is active
+ExecStart=/usr/bin/sh -c 'test -w /sys/power/mem_sleep && grep -q deep /sys/power/mem_sleep && echo deep > /sys/power/mem_sleep || true'
+# Ensure Realtek GbE Wake-on-LAN is disabled
+ExecStart=/usr/bin/sh -c 'for dev in /sys/class/net/e*; do [ -d "$dev" ] && ethtool -s "$(basename "$dev")" wol d 2>/dev/null || true; done'
+# Apply initial power mode via hpos-powerd
+ExecStart=-/usr/local/bin/hpos-power --apply-once
+
+[Install]
+WantedBy=multi-user.target

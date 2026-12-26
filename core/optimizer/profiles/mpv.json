@@ -1,0 +1,21 @@
+{
+  "id": "mpv",
+  "name": "mpv Media Player",
+  "toolkit": "native",
+  "wm_classes": ["mpv"],
+  "desktop_ids": ["mpv.desktop"],
+  "wayland_native": true,
+  "env": {
+    "LIBVA_DRIVER_NAME": "iHD"
+  },
+  "flags": [
+    "--hwdec=vaapi",
+    "--vo=gpu-next",
+    "--gpu-context=wayland"
+  ],
+  "appnap": {
+    "enabled": false,
+    "allow_freeze": false
+  },
+  "notes": "Reproductor ideal en hpOS: decodificación VA-API directa con direct_scanout para mínimo consumo."
+}

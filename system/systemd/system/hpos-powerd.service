@@ -1,0 +1,17 @@
+[Unit]
+Description=hpOS Dynamic Power Governor (Intel i3-10110U RAPL/EPP/Turbo)
+After=multi-user.target hpos-boot-tune.service
+Wants=hpos-boot-tune.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/lib/hpos/daemons/hpos_powerd.py --daemon
+ExecReload=/usr/bin/python3 /usr/local/lib/hpos/daemons/hpos_powerd.py --apply-once
+Restart=on-failure
+RestartSec=3
+Nice=5
+ProtectHome=read-only
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

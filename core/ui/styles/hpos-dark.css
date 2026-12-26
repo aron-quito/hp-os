@@ -1,0 +1,102 @@
+/* hpOS — macOS-inspired Minimalist Dark Theme (tuned for 1366x768) */
+
+window {
+  background-color: rgba(28, 28, 32, 0.88);
+  color: #f5f5f7;
+  font-family: "Inter", "SF Pro Text", "Noto Sans", sans-serif;
+  font-size: 13px;
+}
+
+.hpos-surface {
+  background-color: rgba(36, 36, 40, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.hpos-card {
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 8px;
+}
+
+.hpos-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #f5f5f7;
+}
+
+.hpos-subtitle {
+  font-size: 12px;
+  color: #a1a1a6;
+}
+
+.hpos-badge-ok {
+  color: #30d158;
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.hpos-badge-warn {
+  color: #ffd60a;
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.hpos-pill {
+  background-color: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  padding: 5px 12px;
+  color: #f5f5f7;
+}
+
+.hpos-pill:checked,
+.hpos-pill.suggested-action {
+  background-color: #0a84ff;
+  border-color: #0a84ff;
+  color: #ffffff;
+}
+
+entry.hpos-spotlight-entry {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  font-size: 19px;
+  color: #f5f5f7;
+  padding: 8px 6px;
+}
+
+listbox.hpos-spotlight-list {
+  background-color: transparent;
+}
+
+listbox.hpos-spotlight-list row {
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin: 2px 0;
+}
+
+listbox.hpos-spotlight-list row:selected {
+  background-color: rgba(10, 132, 255, 0.85);
+  color: #ffffff;
+}
+
+.hpos-sidebar {
+  background-color: rgba(22, 22, 26, 0.72);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 10px 8px;
+}
+
+.hpos-sidebar row {
+  border-radius: 8px;
+  padding: 7px 10px;
+  margin: 1px 0;
+}
+
+.hpos-sidebar row:selected {
+  background-color: #0a84ff;
+  color: #ffffff;
+}

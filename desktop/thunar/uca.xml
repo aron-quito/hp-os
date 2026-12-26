@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<actions>
+  <action>
+    <icon>quicklook</icon>
+    <name>Vista Rápida (Quick Look)</name>
+    <submenu></submenu>
+    <unique-id>hpos-quicklook-action</unique-id>
+    <command>hpos-quicklook %f</command>
+    <description>Previsualiza imágenes, texto, PDF y metadatos al instante</description>
+    <range></range>
+    <patterns>*</patterns>
+    <directories/>
+    <audio-files/>
+    <image-files/>
+    <other-files/>
+    <text-files/>
+    <video-files/>
+  </action>
+  <action>
+    <icon>utilities-terminal</icon>
+    <name>Abrir Terminal aquí</name>
+    <submenu></submenu>
+    <unique-id>hpos-terminal-action</unique-id>
+    <command>foot -D %f</command>
+    <description>Abre foot en esta carpeta</description>
+    <range></range>
+    <patterns>*</patterns>
+    <directories/>
+  </action>
+  <action>
+    <icon>preferences-system</icon>
+    <name>Optimizar app con hpOS</name>
+    <submenu></submenu>
+    <unique-id>hpos-optimize-desktop</unique-id>
+    <command>hpos-opt optimize %n</command>
+    <description>Genera perfil Wayland/VA-API y slice App Nap para un archivo .desktop</description>
+    <range></range>
+    <patterns>*.desktop</patterns>
+    <other-files/>
+  </action>
+</actions>

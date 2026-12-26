@@ -1,0 +1,22 @@
+{
+  "id": "chromium",
+  "name": "Chromium",
+  "toolkit": "chromium",
+  "wm_classes": ["chromium", "Chromium"],
+  "desktop_ids": ["chromium.desktop"],
+  "wayland_native": true,
+  "env": {
+    "LIBVA_DRIVER_NAME": "iHD",
+    "ELECTRON_OZONE_PLATFORM_HINT": "wayland"
+  },
+  "flags": [
+    "--ozone-platform=wayland",
+    "--enable-features=UseOzonePlatform,VaapiVideoDecodeLinuxGL,VaapiIgnoreDriverChecks",
+    "--ignore-gpu-blocklist"
+  ],
+  "appnap": {
+    "enabled": true,
+    "allow_freeze": true
+  },
+  "notes": "Fuerza Ozone Wayland y decodificación de video por hardware Intel VA-API."
+}

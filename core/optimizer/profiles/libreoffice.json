@@ -1,0 +1,18 @@
+{
+  "id": "libreoffice",
+  "name": "LibreOffice",
+  "toolkit": "gtk",
+  "wm_classes": ["libreoffice", "libreoffice-writer", "libreoffice-calc", "soffice"],
+  "desktop_ids": ["libreoffice-startcenter.desktop", "libreoffice-writer.desktop", "libreoffice-calc.desktop"],
+  "wayland_native": true,
+  "env": {
+    "SAL_USE_VCLPLUGIN": "gtk3",
+    "GDK_BACKEND": "wayland"
+  },
+  "flags": [],
+  "appnap": {
+    "enabled": true,
+    "allow_freeze": true
+  },
+  "notes": "Usa backend GTK3 Wayland ligero y reduce consumo en segundo plano cuando no se edita."
+}

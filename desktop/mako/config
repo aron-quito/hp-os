@@ -1,0 +1,22 @@
+# hpOS — Minimalist macOS-style Notifications (mako)
+font=Inter 11
+width=320
+height=110
+margin=12
+padding=12
+border-size=1
+border-radius=12
+background-color=#1c1c20e0
+text-color=#f5f5f7ff
+border-color=#ffffff24
+default-timeout=4500
+anchor=top-right
+layer=overlay
+
+[urgency=low]
+border-color=#0a84ff66
+default-timeout=4000
+
+[urgency=critical]
+border-color=#ff453acc
+default-timeout=0

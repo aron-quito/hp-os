@@ -1,0 +1,13 @@
+[Unit]
+Description=hpOS Spotlight Resident Launcher (Super+Space instant wakeup)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/lib/hpos/ui/hpos_spotlight.py --daemon
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target
