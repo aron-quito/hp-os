@@ -111,7 +111,7 @@ def safe_calc(expr: str) -> str | None:
         cleaned = cleaned[1:].strip()
     if not cleaned or not re.fullmatch(r"[0-9+\-*/().% \t^]+", cleaned):
         return None
-    if not any(ch in cleaned for ch in "+-*/%"):
+    if not any(ch in cleaned for ch in "+-*/%^"):
         return None
     cleaned = cleaned.replace("^", "**")
     try:
