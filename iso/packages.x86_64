@@ -4,6 +4,8 @@ base-devel
 linux
 linux-firmware
 intel-ucode
+mkinitcpio-archiso
+e2fsprogs
 arch-install-scripts
 btrfs-progs
 dosfstools

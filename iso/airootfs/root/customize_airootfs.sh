@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# hpOS Live RootFS customization (runs inside archiso chroot)
+# hpOS Live RootFS customization (runs on first boot inside live environment)
 echo "=== Customizing hpOS live environment ==="
 
-# Create default live user 'hpos' (empty password in live ISO, sudo NOPASSWD)
+# Create default live user 'hpos' (passwordless in live ISO, sudo NOPASSWD)
 if ! id hpos >/dev/null 2>&1; then
-  useradd -m -G wheel,video,audio,input,network -s /bin/bash hpos
+  useradd -m -G wheel,video,audio,input -s /bin/bash hpos
   passwd -d hpos
 fi
+mkdir -p /etc/sudoers.d
 echo "%wheel ALL=(ALL:ALL) NOPASSWD: ALL" > /etc/sudoers.d/10-hpos-live
 chmod 440 /etc/sudoers.d/10-hpos-live
 
@@ -32,4 +33,8 @@ command = "tuigreet --time --remember --cmd Hyprland"
 user = "greeter"
 EOF
 
-systemctl enable NetworkManager bluetooth tlp thermald greetd hpos-boot-tune.service hpos-powerd.service || true
+# Start hpOS power daemons if systemd is running
+if command -v systemctl >/dev/null 2>&1 && [[ -d /run/systemd/system ]]; then
+  systemctl daemon-reload || true
+  systemctl start hpos-boot-tune.service hpos-powerd.service || true
+fi

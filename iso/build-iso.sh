@@ -18,10 +18,26 @@ rm -rf "${WORK_DIR}"
 mkdir -p "${PROFILE_DIR}" "${OUT_DIR}"
 
 cp -r "${SCRIPT_DIR}/"* "${PROFILE_DIR}/"
+
+# Auto-detect modern vs legacy mkarchiso bootmode syntax
+if ! grep -q 'uefi\.systemd-boot' /usr/bin/mkarchiso; then
+  sed -i "s|bootmodes=('uefi.systemd-boot')|bootmodes=('uefi-x64.systemd-boot.esp' 'uefi-x64.systemd-boot.eltorito')|" "${PROFILE_DIR}/profiledef.sh"
+fi
+
+# Stage hpOS repository files inside live rootfs
 mkdir -p "${PROFILE_DIR}/airootfs/opt/hpos"
 for item in core desktop docs installer system; do
   cp -r "${REPO_ROOT}/${item}" "${PROFILE_DIR}/airootfs/opt/hpos/"
 done
+
+# Pre-enable live services via systemd wants symlinks
+WANTS_DIR="${PROFILE_DIR}/airootfs/etc/systemd/system/multi-user.target.wants"
+mkdir -p "${WANTS_DIR}"
+ln -sf /etc/systemd/system/hpos-live-init.service "${WANTS_DIR}/hpos-live-init.service"
+for svc in NetworkManager.service bluetooth.service tlp.service thermald.service greetd.service; do
+  ln -sf "/usr/lib/systemd/system/${svc}" "${WANTS_DIR}/${svc}"
+done
+
 chmod 755 "${PROFILE_DIR}/airootfs/root/customize_airootfs.sh"
 chmod 755 "${PROFILE_DIR}/airootfs/usr/local/bin/hpos-install-disk"
 

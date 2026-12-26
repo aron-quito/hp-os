@@ -1,0 +1,13 @@
+[Unit]
+Description=hpOS Live Environment First-Boot Initializer
+Before=greetd.service
+ConditionPathExists=!/var/lib/hpos-live-initialized
+
+[Service]
+Type=oneshot
+ExecStart=/root/customize_airootfs.sh
+ExecStartPost=/usr/bin/touch /var/lib/hpos-live-initialized
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
