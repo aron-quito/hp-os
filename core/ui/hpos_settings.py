@@ -22,35 +22,37 @@ from optimizer.hpos_opt import export_antigravity_brief, optimize_app, revert_ap
 
 
 def render_trackpad_conf(trackpad_cfg: dict[str, Any]) -> str:
-    """Generate desktop/hypr/hpos-input.conf from trackpad settings."""
+    """Generate ~/.config/hypr/hpos_input.lua from trackpad settings (Hyprland 0.57+ Lua)."""
     nat = "true" if trackpad_cfg.get("natural_scroll", True) else "false"
     tap = "true" if trackpad_cfg.get("tap_to_click", True) else "false"
     dwt = "true" if trackpad_cfg.get("disable_while_typing", True) else "false"
     sens = float(trackpad_cfg.get("sensitivity", 0.15))
     scroll = float(trackpad_cfg.get("scroll_factor", 0.6))
     return (
-        "# hpOS — ELAN0709 I2C Precision Touchpad & 1:1 Wayland Gestures\n"
-        "input {\n"
-        "    kb_layout = es,us\n"
-        "    follow_mouse = 1\n"
-        f"    sensitivity = {sens:.2f}\n"
-        "    touchpad {\n"
-        f"        natural_scroll = {nat}\n"
-        f"        tap-to-click = {tap}\n"
-        "        drag_lock = false\n"
-        f"        disable_while_typing = {dwt}\n"
-        f"        scroll_factor = {scroll:.2f}\n"
-        "    }\n"
-        "}\n\n"
-        "gesture = 3, horizontal, workspace\n"
-        "gesture = 4, horizontal, workspace\n"
+        "-- hpOS v1.2 — ELAN0709 I2C Precision Touchpad & 1:1 Wayland Gestures (Hyprland 0.57+ Lua)\n"
+        "pcall(hl.config, {\n"
+        "    input = {\n"
+        '        kb_layout    = "es,us",\n'
+        "        follow_mouse = 1,\n"
+        f"        sensitivity  = {sens:.2f},\n"
+        "        touchpad = {\n"
+        f"            natural_scroll       = {nat},\n"
+        f'            ["tap-to-click"]     = {tap},\n'
+        "            drag_lock            = false,\n"
+        f"            disable_while_typing = {dwt},\n"
+        f"            scroll_factor        = {scroll:.2f},\n"
+        "        },\n"
+        "    },\n"
+        "})\n\n"
+        'pcall(hl.gesture, { fingers = 3, direction = "horizontal", action = "workspace" })\n'
+        'pcall(hl.gesture, { fingers = 4, direction = "horizontal", action = "workspace" })\n'
     )
 
 
 def save_trackpad_settings(trackpad_cfg: dict[str, Any], target: Path | None = None) -> Path:
-    """Persist trackpad config to state.json and ~/.config/hypr/hpos-input.conf."""
+    """Persist trackpad config to state.json and ~/.config/hypr/hpos_input.lua."""
     update_user_state("trackpad", trackpad_cfg)
-    conf_path = target or (Path.home() / ".config" / "hypr" / "hpos-input.conf")
+    conf_path = target or (Path.home() / ".config" / "hypr" / "hpos_input.lua")
     conf_path.parent.mkdir(parents=True, exist_ok=True)
     conf_path.write_text(render_trackpad_conf(trackpad_cfg), encoding="utf-8", newline="\n")
     HyprlandClient().reload()

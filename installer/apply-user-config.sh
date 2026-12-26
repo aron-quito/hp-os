@@ -17,8 +17,11 @@ mkdir -p \
   "${HOME}/.cache/hpos" \
   "${HOME}/Pictures"
 
-# Hyprland configs (v0.57+ compatible)
-install -m644 "${REPO_ROOT}/desktop/hypr/"*.conf "${HOME}/.config/hypr/"
+# Hyprland configs (v0.57+ native Lua + hyprlock/hypridle)
+rm -f "${HOME}/.config/hypr/hyprland.conf"
+install -m644 "${REPO_ROOT}/desktop/hypr/"*.lua "${HOME}/.config/hypr/"
+install -m644 "${REPO_ROOT}/desktop/hypr/hyprlock.conf" "${HOME}/.config/hypr/hyprlock.conf"
+install -m644 "${REPO_ROOT}/desktop/hypr/hypridle.conf" "${HOME}/.config/hypr/hypridle.conf"
 
 # Waybar
 install -m644 "${REPO_ROOT}/desktop/waybar/config.jsonc" "${HOME}/.config/waybar/config.jsonc"

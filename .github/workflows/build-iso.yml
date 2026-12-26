@@ -78,10 +78,17 @@ jobs:
         run: |
           pacman-key --init
           pacman-key --populate archlinux
-          pacman -Syu --noconfirm archiso git
+          pacman -Syu --noconfirm archiso git lua
 
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Validate Hyprland Lua syntax
+        run: |
+          for f in desktop/hypr/*.lua; do
+            luac -p "$f"
+            echo "OK LUA: $f"
+          done
 
       - name: Build hpOS ISO
         run: |

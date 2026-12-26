@@ -148,6 +148,9 @@ export XDG_SESSION_DESKTOP="Hyprland"
 export XDG_SESSION_TYPE="wayland"
 export LIBVA_DRIVER_NAME="iHD"
 export GTK_THEME="adw-gtk3-dark"
+if command -v start-hyprland >/dev/null 2>&1; then
+  exec start-hyprland "$@"
+fi
 exec Hyprland "$@"
 EOF
 chmod 755 /usr/local/bin/hpos-session
