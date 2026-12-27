@@ -1,6 +1,6 @@
 [Unit]
 Description=hpOS Live Environment First-Boot Initializer
-Before=greetd.service
+Before=gdm.service
 ConditionPathExists=!/var/lib/hpos-live-initialized
 
 [Service]

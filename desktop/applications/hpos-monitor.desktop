@@ -6,3 +6,4 @@ Exec=/usr/local/bin/hpos-monitor
 Icon=hpos-monitor
 Categories=System;Monitor;
 StartupNotify=false
+NoDisplay=true

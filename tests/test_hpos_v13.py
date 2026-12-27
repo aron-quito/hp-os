@@ -258,9 +258,9 @@ class TestHposV13(unittest.TestCase):
         self.assertIn("[colors-dark]", foot_ini)
         self.assertNotIn("\n[colors]\n", foot_ini)
 
-        # Packages include v1.3 additions
+        # Packages include v3.0 GNOME Sequoia Edition equivalents
         iso_pkgs = (ROOT_DIR / "iso" / "packages.x86_64").read_text(encoding="utf-8")
-        for pkg in ("gammastep", "powertop", "openssh", "imv", "zathura", "zathura-pdf-mupdf"):
+        for pkg in ("powertop", "openssh", "loupe", "papers", "nautilus", "sushi"):
             self.assertIn(pkg, iso_pkgs)
 
 

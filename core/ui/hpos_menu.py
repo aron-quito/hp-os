@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import shlex
 import subprocess
 import sys
@@ -30,11 +31,14 @@ MENU_ITEMS: list[tuple[str, str] | None] = [
 
 
 def _run(cmd: str) -> None:
+    env = os.environ.copy()
+    env.pop("LD_PRELOAD", None)
     subprocess.Popen(
         shlex.split(cmd),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         start_new_session=True,
+        env=env,
     )
 
 

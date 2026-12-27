@@ -1,0 +1,46 @@
+/* hpOS v3.0 — Subtle macOS Traffic-Light window controls for GTK3 apps */
+
+headerbar button.titlebutton {
+  min-width: 14px;
+  min-height: 14px;
+  padding: 0;
+  margin: 0 3px;
+  border-radius: 999px;
+  box-shadow: none;
+  background-image: none;
+}
+
+headerbar button.titlebutton image {
+  color: transparent;
+}
+
+headerbar button.titlebutton:hover image {
+  color: rgba(0, 0, 0, 0.65);
+}
+
+headerbar button.titlebutton.close {
+  background-color: #ff5f57;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+}
+
+headerbar button.titlebutton.close:hover {
+  background-color: #ff736c;
+}
+
+headerbar button.titlebutton.minimize {
+  background-color: #febc2e;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+}
+
+headerbar button.titlebutton.minimize:hover {
+  background-color: #ffc952;
+}
+
+headerbar button.titlebutton.maximize {
+  background-color: #28c840;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+}
+
+headerbar button.titlebutton.maximize:hover {
+  background-color: #42d658;
+}

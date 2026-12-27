@@ -3,8 +3,8 @@
 Documento de referencia y traspaso (*handoff*) con todo el contexto técnico, decisiones de arquitectura, perfil real de hardware, historial de depuración (`v1.0` → `v1.2`), estado actual y guía para continuar el desarrollo desde una **MacBook Air** junto a la **HP Laptop 15-dw1xxx**.
 
 - **Repositorio GitHub:** https://github.com/aron-quito/hp-os (`main`)
-- **Versión de código actual:** **hpOS v2.0** (especificación formal en [`docs/REQUIREMENTS.md`](REQUIREMENTS.md))
-- **Último commit ISO verificado:** `701789e` (**hpOS v1.3**, `run 52021175613`)
+- **Versión de código actual:** **hpOS v3.0 (Sequoia GNOME Edition)** (especificación formal en [`docs/REQUIREMENTS.md`](REQUIREMENTS.md))
+- **Último commit ISO verificado:** `b5f3091` (**hpOS v2.0.1**, `run 52026681418`)
 - **Última actualización de este documento:** 2026-12-26
 
 ---
@@ -165,6 +165,16 @@ El usuario busca que hpOS dure como una MacBook Air. Evaluación técnica realis
 - **Popovers estilo macOS:** toggle al volver a clicar, exclusión mutua (`menu` / `control-center` / `notifications`) y auto-cierre al clicar fuera (`claim_popover`, `release_popover`, `attach_popover_autoclose` en `hpos_ui.py`).
 - **Desarrollo *in-OS* sin reconstruir ISO:** añadido `hpos-reload` (`core/tools/hpos_reload.py`) para sincronizar `core/` + `desktop/` y recargar Hyprland/Waybar/Mako/Dock/Spotlight en <2 s (local o vía SSH desde MacBook Air).
 - **Suite de auditoría:** añadido `tests/test_hpos_audit.py`.
+
+### v3.0 — Sequoia GNOME Edition (conservando 100 % del motor de batería/kernel hpOS)
+- **Por qué se migró:** las pruebas reales de `v2.0.1` confirmaron **`hpOS Doctor: 100%`** en hardware/batería/kernel, pero revelaron el techo de un escritorio artesanal sobre Hyprland (herencia de `LD_PRELOAD=libgtk4-layer-shell.so` rompiendo Firefox, sin barras de título universales, retraso Python en volumen, Thunar inglés tipo Win98, barra `[1] 2 3 4` y overlay live de 256 MB).
+- **Solución arquitectónica (estilo Zorin OS / Ubuntu / Pop!_OS):**
+  - **Escritorio:** **GNOME 51 Minimalista (Wayland) + GDM** (100 % Arch `core`/`extra`, cero AUR).
+  - **Sin indexadores pesados:** `localsearch-3`, `tinysparql-3`, `tracker-miner-fs-3`, `tracker-extract-3` enmascarados (`crawling-interval=-2`, ahorro ~150 MB RAM y batería).
+  - **macOS Sequoia de fábrica (`desktop/gnome/00-hpos-macos` + `gtk4-macos.css`/`gtk3-macos.css`):** botones semáforo rojo/amarillo/verde a la izquierda en **TODAS** las apps, Mission Control real (3 dedos arriba), escritorios dinámicos (sin `[1] 2 3 4`), scroll natural + tap-to-click `ELAN0709`, OSD nativo <10 ms, tema oscuro + acento azul + `Papirus-Dark` + `Inter 10` + carpetas 100 % en español.
+  - **Ecosistema completo de apps:** `Nautilus` + `sushi` (Quick Look con Espacio), `Loupe` (fotos), `Papers` (PDF), `Celluloid` (video VA-API), `GNOME Console`, `Text Editor`, `Calculator`, `Clocks`, `Calendar`, `System Monitor`, `Disks`, `Firefox` VA-API, `Flatpak` + Flathub.
+  - **App compañera minimalista:** **`hpOS Studio`** (`core/ui/hpos_studio.py`, Libadwaita nativa) con 3 pestañas limpias: *Energía* (batería, `Eco/Bal/Perf/Auto` vía `/run/hpos/powerd.sock` + animaciones GNOME), *Hardware* (`hpOS Doctor` visual + `RTL8821CE` + `PSR`) y *Sistema* (instalador Dual Boot, 6 fondos nativos `1366×768` y optimizador de apps).
+  - **Fixes raíz de hardware y live ISO:** permisos de brillo `chgrp video && chmod g+w` en `99-hpos-power.rules` y `hpos-boot-tune.service`, `cow_spacesize=1G` en `01-hpos-live.conf`, `LD_PRELOAD` eliminado de helpers y wrappers.
 
 ---
 

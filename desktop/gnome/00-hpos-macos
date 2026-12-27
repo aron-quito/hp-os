@@ -1,0 +1,77 @@
+# hpOS v3.0 — Sequoia GNOME Edition system-wide dconf defaults
+# Optimized for HP Laptop 15-dw1xxx (i3-10110U, 4 GB RAM, 1366x768 @ 60 Hz, ELAN0709)
+
+[org/gnome/desktop/interface]
+color-scheme='prefer-dark'
+accent-color='blue'
+gtk-theme='adw-gtk3-dark'
+icon-theme='Papirus-Dark'
+font-name='Inter 10'
+document-font-name='Inter 10'
+monospace-font-name='JetBrainsMono Nerd Font 10'
+clock-show-weekday=true
+show-battery-percentage=true
+enable-hot-corners=true
+
+[org/gnome/desktop/wm/preferences]
+button-layout='close,minimize,maximize:'
+action-double-click-titlebar='toggle-maximize'
+focus-mode='click'
+resize-with-right-button=true
+
+[org/gnome/mutter]
+dynamic-workspaces=true
+edge-tiling=true
+center-new-windows=true
+attach-modal-dialogs=true
+
+[org/gnome/desktop/peripherals/touchpad]
+natural-scroll=true
+tap-to-click=true
+disable-while-typing=true
+two-finger-scrolling-enabled=true
+speed=0.15
+
+[org/gnome/desktop/input-sources]
+sources=[('xkb', 'es'), ('xkb', 'us')]
+
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/backgrounds/hpos/sequoia.png'
+picture-uri-dark='file:///usr/share/backgrounds/hpos/sequoia.png'
+picture-options='zoom'
+
+[org/gnome/desktop/screensaver]
+picture-uri='file:///usr/share/backgrounds/hpos/sequoia.png'
+lock-enabled=true
+lock-delay=uint32 30
+
+[org/gnome/settings-daemon/plugins/color]
+night-light-temperature=uint32 4000
+
+[org/gnome/settings-daemon/plugins/power]
+sleep-inactive-battery-type='suspend'
+sleep-inactive-battery-timeout=1200
+sleep-inactive-ac-type='nothing'
+idle-dim=true
+power-button-action='suspend'
+
+[org/gnome/desktop/session]
+idle-delay=uint32 300
+
+[org/gnome/shell]
+favorite-apps=['org.gnome.Nautilus.desktop', 'firefox.desktop', 'org.gnome.Console.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Calculator.desktop', 'org.gnome.Settings.desktop', 'hpos-studio.desktop', 'hpos-installer.desktop']
+enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com']
+
+[org/gnome/nautilus/preferences]
+default-folder-viewer='icon-view'
+show-delete-permanently=false
+
+[org/gtk/settings/file-chooser]
+sort-directories-first=true
+
+[org/freedesktop/tracker/miner/files]
+crawling-interval=-2
+enable-monitors=false
+
+[org/gnome/desktop/search-providers]
+disabled=['org.gnome.Software.desktop']

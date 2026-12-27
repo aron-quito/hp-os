@@ -302,9 +302,11 @@ class SpotlightEngine:
 
 
 def _execute_result(item: SpotlightResult) -> None:
+    env = os.environ.copy()
+    env.pop("LD_PRELOAD", None)
     if item.kind in ("calc", "unit"):
         if shutil.which("wl-copy"):
-            subprocess.Popen(["wl-copy", item.payload], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.Popen(["wl-copy", item.payload], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
         return
     if item.payload:
         subprocess.Popen(
@@ -312,6 +314,7 @@ def _execute_result(item: SpotlightResult) -> None:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             start_new_session=True,
+            env=env,
         )
 
 

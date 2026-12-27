@@ -166,6 +166,16 @@ def apply_wallpaper(
     else:
         raise ValueError(f"Unknown wallpaper preset or missing file: {preset_or_path}")
 
+    if restart_swaybg and shutil.which("gsettings"):
+        uri = f"file://{out}"
+        for key in ("picture-uri", "picture-uri-dark"):
+            subprocess.run(
+                ["gsettings", "set", "org.gnome.desktop.background", key, uri],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+
     if restart_swaybg and shutil.which("swaybg"):
         subprocess.run(["pkill", "-x", "swaybg"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         subprocess.Popen(

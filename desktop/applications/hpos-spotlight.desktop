@@ -6,3 +6,4 @@ Exec=/usr/local/bin/hpos-spotlight --toggle
 Icon=hpos-spotlight
 Categories=Utility;
 StartupNotify=false
+NoDisplay=true

@@ -1,0 +1,51 @@
+/* hpOS v3.0 — Subtle macOS Traffic-Light window controls for GTK4 / Libadwaita */
+
+windowcontrols {
+  margin-left: 6px;
+  margin-right: 4px;
+}
+
+windowcontrols button {
+  min-width: 14px;
+  min-height: 14px;
+  padding: 0;
+  margin: 0 3px;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+windowcontrols button > image {
+  color: transparent;
+  -gtk-icon-size: 9px;
+}
+
+windowcontrols button:hover > image {
+  color: rgba(0, 0, 0, 0.65);
+}
+
+windowcontrols button.close {
+  background-color: #ff5f57;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+}
+
+windowcontrols button.close:hover {
+  background-color: #ff736c;
+}
+
+windowcontrols button.minimize {
+  background-color: #febc2e;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+}
+
+windowcontrols button.minimize:hover {
+  background-color: #ffc952;
+}
+
+windowcontrols button.maximize {
+  background-color: #28c840;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+}
+
+windowcontrols button.maximize:hover {
+  background-color: #42d658;
+}

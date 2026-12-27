@@ -6,3 +6,4 @@ Exec=/usr/local/bin/hpos-launchpad
 Icon=hpos-launchpad
 Categories=Utility;
 StartupNotify=false
+NoDisplay=true

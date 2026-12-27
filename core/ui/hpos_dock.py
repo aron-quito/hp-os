@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import shlex
 import subprocess
 import sys
@@ -67,11 +68,14 @@ def _find_window_address(clients: list[dict[str, Any]], class_pattern: str) -> s
 
 
 def _launch(cmd: str) -> None:
+    env = os.environ.copy()
+    env.pop("LD_PRELOAD", None)
     subprocess.Popen(
         shlex.split(cmd),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         start_new_session=True,
+        env=env,
     )
 
 

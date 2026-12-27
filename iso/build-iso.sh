@@ -34,9 +34,11 @@ done
 WANTS_DIR="${PROFILE_DIR}/airootfs/etc/systemd/system/multi-user.target.wants"
 mkdir -p "${WANTS_DIR}"
 ln -sf /etc/systemd/system/hpos-live-init.service "${WANTS_DIR}/hpos-live-init.service"
-for svc in NetworkManager.service bluetooth.service tlp.service thermald.service greetd.service; do
+for svc in NetworkManager.service bluetooth.service tlp.service thermald.service; do
   ln -sf "/usr/lib/systemd/system/${svc}" "${WANTS_DIR}/${svc}"
 done
+ln -sf /usr/lib/systemd/system/gdm.service "${PROFILE_DIR}/airootfs/etc/systemd/system/display-manager.service"
+ln -sf /usr/lib/systemd/system/graphical.target "${PROFILE_DIR}/airootfs/etc/systemd/system/default.target"
 
 chmod 755 "${PROFILE_DIR}/airootfs/root/customize_airootfs.sh"
 chmod 755 "${PROFILE_DIR}/airootfs/usr/local/bin/hpos-install-disk"

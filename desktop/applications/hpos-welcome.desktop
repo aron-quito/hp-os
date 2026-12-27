@@ -6,3 +6,4 @@ Exec=/usr/local/bin/hpos-welcome
 Icon=hpos-welcome
 Categories=System;Documentation;
 StartupNotify=false
+NoDisplay=true

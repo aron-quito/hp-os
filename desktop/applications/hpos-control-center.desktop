@@ -6,3 +6,4 @@ Exec=/usr/local/bin/hpos-control-center
 Icon=preferences-desktop
 Categories=Settings;System;
 StartupNotify=false
+NoDisplay=true

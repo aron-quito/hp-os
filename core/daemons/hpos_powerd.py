@@ -10,8 +10,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import signal
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -541,6 +543,14 @@ def main(argv: list[str] | None = None) -> int:
         else:
             # Apply compositor FX in user session and forward real RAPL/EPP switch to root daemon
             governor.apply_profile(status["active_mode"], apply_hyprland=True)
+            if "gnome" in os.environ.get("XDG_CURRENT_DESKTOP", "").lower() and shutil.which("gsettings"):
+                anim_val = "false" if status["active_mode"] == "eco" else "true"
+                subprocess.run(
+                    ["gsettings", "set", "org.gnome.desktop.interface", "enable-animations", anim_val],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    check=False,
+                )
             send_powerd_mode(args.mode)
         if args.json:
             print(json.dumps(status, indent=2, ensure_ascii=False))

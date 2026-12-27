@@ -1,4 +1,4 @@
-# hpOS Official Arch Linux Package List (core & extra only — zero AUR dependencies)
+# hpOS v3.0 — Official Arch Linux Package List (core & extra only — zero AUR dependencies)
 # Target hardware: HP Laptop 15-dw1xxx (i3-10110U, Intel UHD 8086:9B41, RTL8821CE, ELAN0709)
 
 # Base system & kernel tuning
@@ -16,6 +16,7 @@ ethtool
 upower
 acpi
 lm_sensors
+ufw
 
 # Graphics & Intel Comet Lake-U hardware video acceleration (VA-API iHD)
 mesa
@@ -23,7 +24,7 @@ vulkan-intel
 intel-media-driver
 libva-utils
 
-# Networking & Bluetooth
+# Networking, Bluetooth & Remote Debug
 networkmanager
 bluez
 bluez-utils
@@ -36,61 +37,61 @@ pipewire-pulse
 pipewire-alsa
 wireplumber
 
-# Wayland compositor & macOS-inspired lightweight shell
-hyprland
-hyprlock
-hypridle
-waybar
-swaybg
-fuzzel
-mako
-foot
-greetd
-greetd-tuigreet
-polkit-gnome
-xdg-desktop-portal-hyprland
+# Minimalist GNOME 51 Wayland Shell & Login (Sequoia macOS Edition)
+gdm
+gnome-shell
+gnome-session
+gnome-settings-daemon
+gnome-control-center
+gnome-keyring
+gnome-shell-extensions
+gnome-shell-extension-appindicator
+gnome-tweaks
+xdg-desktop-portal-gnome
 xdg-desktop-portal-gtk
-qt6-wayland
-qt5-wayland
+xdg-user-dirs
+xdg-user-dirs-gtk
+dconf
+
+# Curated Apple-grade Native Apps (Nautilus + Quick Look + Loupe + Papers + Celluloid)
+nautilus
+sushi
+gvfs
+gvfs-smb
+gvfs-mtp
+file-roller
+gnome-console
+gnome-text-editor
+gnome-calculator
+gnome-clocks
+gnome-calendar
+gnome-system-monitor
+gnome-disk-utility
+loupe
+papers
+celluloid
+gst-plugins-good
+gst-libav
+firefox
+flatpak
+
+# Themes, Icons & Crisp Typography
 papirus-icon-theme
 adw-gtk-theme
-gsettings-desktop-schemas
-
-# Finder-like file manager & Quick Look helpers
-thunar
-thunar-archive-plugin
-thunar-volman
-gvfs
-tumbler
-file-roller
-poppler
-ffmpeg
-
-# Native hpOS GTK4 UI dependencies
-python
-python-gobject
-gtk4
-gtk4-layer-shell
-libadwaita
-libnotify
-
-# Utilities & tuned default apps
-brightnessctl
-playerctl
-gammastep
-grim
-slurp
-wl-clipboard
-fd
-firefox
-mpv
-imv
-zathura
-zathura-pdf-mupdf
-jq
-
-# Crisp macOS-inspired fonts
 inter-font
 ttf-jetbrains-mono-nerd
 noto-fonts
 noto-fonts-emoji
+
+# Native hpOS Core Dependencies (hpOS Studio & Installer)
+python
+python-gobject
+gtk4
+libadwaita
+libnotify
+brightnessctl
+jq
+fd
+sudo
+git
+nano

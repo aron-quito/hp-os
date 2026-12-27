@@ -6,3 +6,4 @@ Exec=/usr/local/bin/hpos-settings
 Icon=hpos-settings
 Categories=Settings;System;
 StartupNotify=false
+NoDisplay=true

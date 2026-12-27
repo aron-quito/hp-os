@@ -1,6 +1,8 @@
-# Arquitectura de hpOS
+# Arquitectura de hpOS v3.0 (Sequoia GNOME Edition)
 
-hpOS adapta los principios de eficiencia energética, gestión dinámica de memoria y pulcritud UX de **macOS** sobre una base **Arch Linux + Wayland (Hyprland)** ultraligera, construida a medida para la **HP Laptop 15-dw1xxx**.
+hpOS adapta los principios de eficiencia energética, gestión dinámica de memoria y pulcritud UX de **macOS** sobre una base **Arch Linux + GNOME 51 Minimalista (Wayland) + GDM + Libadwaita**, con el **100 %** de las optimizaciones de kernel/batería/hardware hechas a medida para la **HP Laptop 15-dw1xxx**.
+
+*(Nota: la configuración legacy de Hyprland permanece en `desktop/hypr/` como perfil experimental opcional, pero el entorno principal y la ISO v3.0 arrancan directamente en GNOME Wayland con cero indexadores `tracker`/`localsearch`.)*
 
 ---
 
